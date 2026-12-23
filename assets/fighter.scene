@@ -306,6 +306,9 @@
       "amund_own": "prefabs/p1-amund.prefab",
       "amund_alt": "prefabs/p1-amund-alt.prefab",
       "amund_fun": "prefabs/p1-amund-fun.prefab",
+      "alma_own": "prefabs/p1-alma.prefab",
+      "alma_alt": "prefabs/p1-alma-alt.prefab",
+      "alma_fun": "prefabs/p1-alma-fun.prefab",
       "dad_own": "prefabs/p1-dad.prefab",
       "dad_alt": "prefabs/p1-dad-alt.prefab",
       "dad_fun": "prefabs/p1-dad-fun.prefab",
@@ -381,6 +384,9 @@
       "amund_own": "prefabs/p2-amund.prefab",
       "amund_alt": "prefabs/p2-amund-alt.prefab",
       "amund_fun": "prefabs/p2-amund-fun.prefab",
+      "alma_own": "prefabs/p2-alma.prefab",
+      "alma_alt": "prefabs/p2-alma-alt.prefab",
+      "alma_fun": "prefabs/p2-alma-fun.prefab",
       "dad_own": "prefabs/p2-dad.prefab",
       "dad_alt": "prefabs/p2-dad-alt.prefab",
       "dad_fun": "prefabs/p2-dad-fun.prefab",
@@ -6688,12 +6694,12 @@
      ]
     },
     "sindri.ui.image": {
-     "texture": "textures/card-dad.png",
+     "texture": "textures/card-alma.png",
      "anchor": "center",
      "layer": 120
     },
     "sindri.ui.button": {
-     "label": "dad"
+     "label": "alma"
     }
    }
   },
@@ -6747,12 +6753,12 @@
      ]
     },
     "sindri.ui.image": {
-     "texture": "textures/card-teddy.png",
+     "texture": "textures/card-dad.png",
      "anchor": "center",
      "layer": 120
     },
     "sindri.ui.button": {
-     "label": "teddy"
+     "label": "dad"
     }
    }
   },
@@ -6806,12 +6812,12 @@
      ]
     },
     "sindri.ui.image": {
-     "texture": "textures/card-rex.png",
+     "texture": "textures/card-teddy.png",
      "anchor": "center",
      "layer": 120
     },
     "sindri.ui.button": {
-     "label": "rex"
+     "label": "teddy"
     }
    }
   },
@@ -6865,12 +6871,12 @@
      ]
     },
     "sindri.ui.image": {
-     "texture": "textures/card-random.png",
+     "texture": "textures/card-rex.png",
      "anchor": "center",
      "layer": 120
     },
     "sindri.ui.button": {
-     "label": "random"
+     "label": "rex"
     }
    }
   },
@@ -6901,6 +6907,65 @@
     "weave.style": {
      "classes": [
       "card-cursor-2-5",
+      "cursor",
+      "cursor-two"
+     ]
+    },
+    "sindri.ui.image": {
+     "texture": "textures/cursor-2.png",
+     "anchor": "center",
+     "layer": 124
+    }
+   }
+  },
+  {
+   "id": "card-6",
+   "name": "card-6",
+   "parent": "cards",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "card-6",
+      "card"
+     ]
+    },
+    "sindri.ui.image": {
+     "texture": "textures/card-random.png",
+     "anchor": "center",
+     "layer": 120
+    },
+    "sindri.ui.button": {
+     "label": "random"
+    }
+   }
+  },
+  {
+   "id": "card-cursor-1-6",
+   "name": "card-cursor-1-6",
+   "parent": "card-6",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "card-cursor-1-6",
+      "cursor",
+      "cursor-one"
+     ]
+    },
+    "sindri.ui.image": {
+     "texture": "textures/cursor-1.png",
+     "anchor": "center",
+     "layer": 125
+    }
+   }
+  },
+  {
+   "id": "card-cursor-2-6",
+   "name": "card-cursor-2-6",
+   "parent": "card-6",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "card-cursor-2-6",
       "cursor",
       "cursor-two"
      ]
@@ -7507,7 +7572,7 @@
      ]
     },
     "sindri.ui.image": {
-     "texture": "textures/card-dad.png",
+     "texture": "textures/card-alma.png",
      "anchor": "center",
      "layer": 106
     }
@@ -7527,7 +7592,7 @@
      ]
     },
     "sindri.ui.image": {
-     "texture": "textures/card-teddy.png",
+     "texture": "textures/card-dad.png",
      "anchor": "center",
      "layer": 106
     }
@@ -7542,6 +7607,26 @@
     "weave.style": {
      "classes": [
       "face-1-4",
+      "face",
+      "face-1"
+     ]
+    },
+    "sindri.ui.image": {
+     "texture": "textures/card-teddy.png",
+     "anchor": "center",
+     "layer": 106
+    }
+   },
+   "disabled": true
+  },
+  {
+   "id": "face-1-5",
+   "name": "face-1-5",
+   "parent": "screen-hud",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "face-1-5",
       "face",
       "face-1"
      ]
@@ -8247,7 +8332,7 @@
      ]
     },
     "sindri.ui.image": {
-     "texture": "textures/card-dad.png",
+     "texture": "textures/card-alma.png",
      "anchor": "center",
      "layer": 106
     }
@@ -8267,7 +8352,7 @@
      ]
     },
     "sindri.ui.image": {
-     "texture": "textures/card-teddy.png",
+     "texture": "textures/card-dad.png",
      "anchor": "center",
      "layer": 106
     }
@@ -8282,6 +8367,26 @@
     "weave.style": {
      "classes": [
       "face-2-4",
+      "face",
+      "face-2"
+     ]
+    },
+    "sindri.ui.image": {
+     "texture": "textures/card-teddy.png",
+     "anchor": "center",
+     "layer": 106
+    }
+   },
+   "disabled": true
+  },
+  {
+   "id": "face-2-5",
+   "name": "face-2-5",
+   "parent": "screen-hud",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "face-2-5",
       "face",
       "face-2"
      ]

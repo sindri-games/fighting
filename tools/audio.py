@@ -121,6 +121,7 @@ def effects():
     t = secs(0.55)
     save("amund", voice(t, 330 * np.exp(-t * 0.9) + 14 * np.sin(2 * np.pi * 7 * t), 1200, (320, 760)) * rise(t, 0.012) * np.minimum(1, (0.55 - t) * 7), 0.75)
     t = secs(0.5)
+    save("alma", voice(t, 300 + 150 * np.minimum(1, t / 0.2) - 60 * np.maximum(0, t - 0.25), 1800, (700, 1700)) * rise(t, 0.015) * np.minimum(1, (0.5 - t) * 10), 0.72)
     save("dad", voice(t, 128 - 40 * t, 900, (560, 980)) * rise(t, 0.02) * np.minimum(1, (0.5 - t) * 9), 0.8)
     t = secs(0.6)
     save("teddy", voice(t, 170 + 34 * np.sin(np.pi * t / 0.6), 700, (420, 860)) * np.sin(np.pi * t / 0.6) ** 0.6, 0.75)

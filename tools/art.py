@@ -7,6 +7,7 @@ import math
 import pathlib
 import random
 
+import alma
 import costumes
 from glb import Material
 from toy import Toy, ellipse, heart, star
@@ -53,7 +54,7 @@ PAINT = {
     "guard": mat("#5cb8ff", 1.0, "#3c9cff", 1.2), "puff": mat("#fff4e6", 1.0),
     "show-a": mat("#e0457f", 1.0, "#d83a78", 0.42), "show-a2": mat("#ff6a9d", 1.0, "#ff5c96", 0.42),
     "show-b": mat("#3a6fd8", 1.0, "#2f62d0", 0.42), "show-b2": mat("#5a90f2", 1.0, "#4a80ee", 0.42),
-    "paper": mat("#fffaf0", 0.9), "grey": mat("#cfc9e2", 0.95), **costumes.PAINT,
+    "paper": mat("#fffaf0", 0.9), "grey": mat("#cfc9e2", 0.95), **costumes.PAINT, **alma.PAINT,
 }
 
 
@@ -324,6 +325,21 @@ def amund():
     foot.ball("creeper", (0.045, -0.195, 0), (0.25, 0.13, 0.152))
     foot.ball("white", (0.145, -0.205, 0), (0.09, 0.08, 0.125))
     return {"hips": hips, "body": body, "arm": arm, "hand": hand, "thigh": thigh, "foot": foot}
+
+
+def alma_head(mood):
+    head = Toy()
+    head.ball("skin", (0.01, 0.268, 0), (0.54, 0.53, 0.56), n=9)
+    for s in (-1, 1):
+        head.ball("rosy", (0.215, 0.18, s * 0.155), (0.05, 0.06, 0.1))
+        head.limb("chest", (0.268, 0.378, s * 0.06), (0.243, 0.374, s * 0.145), 0.013, 0.008, n=8)
+    face(head, mood, 0.262, 0.28, 0.098, 0.078)
+    head.ball("skin", (0.285, 0.22, 0), (0.055, 0.045, 0.055))
+    grin(head, mood, 0.25, 0.14, 0.125, 0.06)
+    if not mood:
+        head.soft("white", (0.27, 0.153, 0), (0.025, 0.02, 0.085), (0.01, 0.01, 0.01))
+    alma.head(head)
+    return head
 
 
 # --- The toys ------------------------------------------------------------------------
@@ -753,6 +769,14 @@ def main():
             worn[f"head{mood}"] = base(mood, True) if who in ("agnes", "amund", "dad") else base(mood)
             getattr(costumes, who)(worn[f"head{mood}"])
         out.update({f"{who}-{name}-fun": part for name, part in worn.items()})
+    # Alma's outfits are all cut differently, so none is a recolour.
+    for mood in MOODS:
+        out[f"alma-head{mood}"] = alma_head(mood)
+        out[f"alma-head{mood}-fun"] = alma_head(mood)
+        alma.hat(out[f"alma-head{mood}-fun"])
+    for outfit, parts in (("", alma.everyday()), ("-alt", alma.leopard()), ("-fun", alma.pirate())):
+        out.update({f"alma-{name}{outfit}": part for name, part in parts.items()})
+    out["alma-pillow"] = alma.pillow()
     out.update(costumes.pillows())
     for name, mesh in out.items():
         mesh.write(MODELS / f"{name}.glb", PAINT, name)

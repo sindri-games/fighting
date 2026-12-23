@@ -107,14 +107,14 @@
 .select-secret-word { position: absolute; x: 0vh; y: -22.222vh; width: 50vh; font-size: 4.1667vh; line-height: 5.2778vh; height: 5.5556vh; }
 
 .cards {
-    anchor: bottom; y: 18.333vh; width: 81.944vh; height: 18.056vh;
+    anchor: bottom; y: 18.333vh; width: 86.111vh; height: 18.056vh;
     direction: row; gap: 0.55556vh; align-items: center; justify-content: center;
 }
-.card { width: 12.778vh; height: 12.778vh; tint: #b9a8d8; transition: width 110ms ease-out, height 110ms ease-out, tint 110ms ease-out; }
-.card.one, .card.two, .card:hover { width: 14.722vh; height: 14.722vh; tint: #ffffff; }
-.cursor { position: absolute; x: 0vh; y: 0vh; width: 17.639vh; height: 17.639vh; tint: #ffffff00; }
+.card { width: 11.111vh; height: 11.111vh; tint: #b9a8d8; transition: width 110ms ease-out, height 110ms ease-out, tint 110ms ease-out; }
+.card.one, .card.two, .card:hover { width: 13.333vh; height: 13.333vh; tint: #ffffff; }
+.cursor { position: absolute; x: 0vh; y: 0vh; width: 15.972vh; height: 15.972vh; tint: #ffffff00; }
 .card.one > .cursor-one, .card.two > .cursor-two { tint: #ffffff; }
-.card.one.two > .cursor-two { width: 19.306vh; height: 19.306vh; }
+.card.one.two > .cursor-two { width: 17.5vh; height: 17.5vh; }
 .select-prompt-box { anchor: bottom; y: 4.7222vh; width: 86.111vh; height: 5vh; }
 .select-prompt { font-size: 3.1944vh; line-height: 4.1667vh; height: 4.4444vh; }
 

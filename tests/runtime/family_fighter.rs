@@ -226,7 +226,7 @@ fn every_row_of_the_menu_leads_somewhere() {
 fn everybody_can_be_chosen() {
     let mut game = Game::open(WIDE);
     game.choose(1);
-    for name in ["AGNES", "AMUND", "DAD", "TEDDY", "REX", "ANYBODY"] {
+    for name in ["AGNES", "AMUND", "ALMA", "DAD", "TEDDY", "REX", "ANYBODY"] {
         assert_eq!(game.text("side-name-1"), name);
         game.tap(Key::D);
         game.play(0.1);
@@ -236,7 +236,7 @@ fn everybody_can_be_chosen() {
 
 /// Everybody's move on `key` takes at least this much.
 fn everybody_lands(key: Key, least_loss: f64) {
-    for card in 0..5 {
+    for card in 0..6 {
         let mut game = Game::practise(card);
         game.walk_up();
         assert!(game.health(2) > 0.99, "nobody has been hit yet");
@@ -369,7 +369,7 @@ fn thumbs_can_play_it() {
     assert_eq!(game.text("gear-name-0-1"), "TARTAN");
     press(&mut game, "gear-go-1");
     // Dad is already looked at, so one press settles it.
-    press(&mut game, "card-2");
+    press(&mut game, "card-3");
     game.until("practice", 14.0, |g| g.screen() == "hud" && g.live());
     assert!(game.shown("touch"), "the thumb buttons are up");
     // The left thumb walks, by dragging.

@@ -9,6 +9,7 @@ include = [
     "ui/game.weave",
     "audio/agnes.wav",
     "audio/amund.wav",
+    "audio/alma.wav",
     "audio/dad.wav",
     "audio/teddy.wav",
     "audio/rex.wav",

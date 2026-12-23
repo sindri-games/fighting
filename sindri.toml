@@ -10,6 +10,7 @@ include = [
     "audio/agnes.wav",
     "audio/amund.wav",
     "audio/alma.wav",
+    "audio/mom.wav",
     "audio/dad.wav",
     "audio/teddy.wav",
     "audio/rex.wav",

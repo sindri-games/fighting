@@ -15,7 +15,7 @@ from poses import pose
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "docs" / "images"
-WHO = ("agnes", "amund", "alma", "dad", "teddy", "rex")
+WHO = ("agnes", "amund", "alma", "mom", "dad", "teddy", "rex")
 
 
 def shoot(capture, name, entities, size):
@@ -55,7 +55,7 @@ def cutout(capture, name, entities, size):
 
 
 def outfits(capture, who):
-    tall = {"agnes": 1.6, "amund": 1.66, "alma": 1.85, "dad": 2.4, "teddy": 1.8, "rex": 2.1}[who]
+    tall = {"agnes": 1.6, "amund": 1.66, "alma": 1.85, "mom": 2.45, "dad": 2.4, "teddy": 1.8, "rex": 2.1}[who]
     step = tall * 0.62
     e = []
     for i, outfit in enumerate(scene.OUTFITS):
@@ -75,9 +75,9 @@ def pillow(capture, name):
 def banner(capture):
     e = [*scene.lights(), scene.entity("room", scene.model("room"))]
     for i, (who, outfit, held, x, yaw, stand, mood) in enumerate((
-            ("agnes", "-fun", "star", -3.35, -40, "Show", ""), ("teddy", "-fun", "donut", -2.05, -55, "Show", ""),
-            ("alma", "-fun", "pillow", 2.0, -112, "Show", ""), ("dad", "-fun", "giant", 3.4, -125, "Show", ""), ("amund", "-fun", "cushion", 0.75, -105, "Win", ""),
-            ("rex", "-fun", "bolster", -0.55, -70, "Win", ""))):
+            ("agnes", "-fun", "star", -3.5, -40, "Show", ""), ("teddy", "-fun", "donut", -2.2, -55, "Show", ""),
+            ("alma", "-fun", "pillow", 1.6, -112, "Show", ""), ("mom", "-fun", "pillow", 2.6, -108, "Win", ""), ("dad", "-fun", "giant", 3.75, -125, "Show", ""), ("amund", "-fun", "cushion", 0.55, -105, "Win", ""),
+            ("rex", "-fun", "bolster", -0.7, -70, "Win", ""))):
         e += scene.fighter(f"f{i}", who, outfit, (x, 0, 0.95), yaw, pose(stand), mood, held=held)
     e.append(scene.entity("world-camera", {"sindri.camera": {"projection": "perspective", "vertical_fov_degrees": 27, "near": 0.1, "far": 60}},
                           (0, 2.0, 9.4), (-2, 0, 0)))

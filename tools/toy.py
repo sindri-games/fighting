@@ -91,7 +91,8 @@ class Toy(Mesh):
         self.soft(material, at, size, [s / 2 for s in size], turn, warp, n)
 
     def limb(self, material, a, b, ra, rb=None, n=14, caps=True):
-        """A rounded limb from `a` to `b`, its thickness easing `ra` to `rb`."""
+        """A rounded limb from `a` to `b`, its thickness easing `ra` to `rb`.
+        Without `caps` the ends are blunt: for the links of a chain."""
         rb = ra if rb is None else rb
         axis = sub(b, a)
         length = math.sqrt(sum(v * v for v in axis))
@@ -105,6 +106,8 @@ class Toy(Mesh):
         for i in range(6):
             t = HALF * i / 5
             rings.append((length + math.sin(t) * rb, math.cos(t) * rb))
+        if not caps:
+            rings = [(-0.6 * ra, 0.8 * ra), (0, ra), (length, rb), (length + 0.6 * rb, 0.8 * rb)]
         rows = []
         for along, r in rings:
             row = []

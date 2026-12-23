@@ -53,6 +53,9 @@ POSES = {
     "OfferAcross": dict(lift=-1, hips=0, body=2, twist=62, head=0, turn=-52, ar=74, aro=-34, are=4, al=-30, alo=44, ale=70, tr=-6, tro=9, kr=2, tl=10, tlo=9, kl=6, pp=4, py=0),
     # A cartwheel: a star, turned over by the script.
     "Wheel": dict(lift=0, hips=0, body=0, twist=0, head=0, turn=0, ar=170, aro=28, are=4, al=170, alo=28, ale=4, tr=0, tro=42, kr=4, tl=0, tlo=42, kl=4, pp=0, py=0),
+    # A hand to the mouth, and everything behind it.
+    "Inhale": dict(lift=4, hips=-10, body=-16, twist=10, head=8, turn=-10, ar=-20, aro=30, are=30, al=60, alo=20, ale=110, tl=24, kl=20, pp=0),
+    "Shout": dict(lift=-8, hips=12, body=20, twist=-16, head=-24, turn=14, ar=-46, aro=44, are=20, al=104, alo=6, ale=96, tl=50, kl=40, tr=-34, pp=0),
     "Taunt": dict(lift=-5, hips=6, body=14, twist=-14, head=-6, turn=10, ar=-20, aro=26, are=20, al=88, alo=8, ale=18, pp=0),
 }
 

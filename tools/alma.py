@@ -46,7 +46,7 @@ def head(toy):
                 here = (q[0] / r * 1.05, q[1] / r * 1.05 + 0.27, q[2] / r * 1.05)
                 if last:
                     thick = 0.026 + 0.026 * math.sin(math.pi * min(1, (t + 0.12)) * 0.8)
-                    toy.limb(("chest", "chest-l")[k % 2], last, here, before, thick, n=9)
+                    toy.limb(("chest", "chest-l")[k % 2], last, here, before, thick, n=9, caps=j in (1, 8))
                     before = thick
                 else:
                     before = 0.03
@@ -76,7 +76,7 @@ def hat(toy):
     toy.surface("tricorn", rows)
     toy.surface("tricorn", [[(x, y - 0.018, z) for x, y, z in reversed(row)] for row in rows])
     for k in range(n):
-        toy.limb("braid", brim(k, 1.0), brim(k + 1, 1.0), 0.019, n=6)
+        toy.limb("braid", brim(k, 1.0), brim(k + 1, 1.0), 0.019, n=6, caps=False)
     toy.ball("sail", (0.225, 0.615, 0), (0.06, 0.115, 0.125))
     toy.soft("sail", (0.237, 0.558, 0), (0.045, 0.05, 0.075), 0.012)
     for s in (-1, 1):

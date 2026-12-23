@@ -126,11 +126,6 @@ def amund_parts():
 # --- Dad, who was already in bed --------------------------------------------------------
 
 def dad(head):
-    head.ball("brown", (-0.05, 0.36, 0), (0.54, 0.44, 0.57), n=9,
-              warp=lambda p: (min(p[0], 0.13 + max(0, p[1]) * 0.55), p[1], p[2]))
-    for z, tilt in ((0.14, -20), (0.0, 0), (-0.14, 18)):
-        head.ball("brown", (0.14, 0.545, z), (0.24, 0.1, 0.18), turn=(tilt, 0, -14))
-    head.limb("brown", (-0.08, 0.56, 0.03), (-0.17, 0.68, 0.06), 0.035, 0.008, n=8)
     # A sleeping mask, pushed up.
     for s in (-1, 1):
         head.ball("mask", (0.29, 0.47, s * 0.082), (0.07, 0.125, 0.175), turn=(0, -s * 14, 16))

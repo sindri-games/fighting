@@ -9,6 +9,7 @@ import random
 
 import alma
 import costumes
+import mom
 from glb import Material
 from toy import Toy, ellipse, heart, star
 
@@ -20,8 +21,8 @@ def mat(color, rough=0.7, glow=None, strength=1.0):
 
 
 PAINT = {
-    "skin": mat("#f6bd95", 0.55), "skin-dad": mat("#eaa880", 0.6), "blush": mat("#f58f86", 0.7),
-    "hair": mat("#eeb765", 0.6), "hair-d": mat("#d6954a", 0.65), "hair-l": mat("#f9d493", 0.55), "stubble": mat("#c98f6c", 0.8),
+    "skin": mat("#f6bd95", 0.55), "skin-dad": mat("#f2b793", 0.58), "blush": mat("#f58f86", 0.7),
+    "hair": mat("#eeb765", 0.6), "hair-d": mat("#d6954a", 0.65), "hair-l": mat("#f9d493", 0.55),
     "brown": mat("#6b3f24", 0.6), "eye": mat("#2a1a1e", 0.18), "white": mat("#fffaf2", 0.35),
     "shine": mat("#ffffff", 0.3, "#ffffff", 0.6), "mouth": mat("#8c2f3c", 0.6), "lip": mat("#d8606a", 0.6),
     "pink": mat("#f0407f", 0.7), "pink-d": mat("#c92764", 0.75), "pink-l": mat("#ffa3c4", 0.75),
@@ -54,7 +55,7 @@ PAINT = {
     "guard": mat("#5cb8ff", 1.0, "#3c9cff", 1.2), "puff": mat("#fff4e6", 1.0),
     "show-a": mat("#e0457f", 1.0, "#d83a78", 0.42), "show-a2": mat("#ff6a9d", 1.0, "#ff5c96", 0.42),
     "show-b": mat("#3a6fd8", 1.0, "#2f62d0", 0.42), "show-b2": mat("#5a90f2", 1.0, "#4a80ee", 0.42),
-    "paper": mat("#fffaf0", 0.9), "grey": mat("#cfc9e2", 0.95), **costumes.PAINT, **alma.PAINT,
+    "paper": mat("#fffaf0", 0.9), "grey": mat("#cfc9e2", 0.95), **costumes.PAINT, **alma.PAINT, **mom.PAINT,
 }
 
 
@@ -171,34 +172,41 @@ def agnes():
 
 # --- Dad ---------------------------------------------------------------------------
 
-def dad_head(mood, bare=False):
+def dad_head(mood):
     head = Toy()
     head.soft("skin-dad", (0.015, 0.27, 0), (0.54, 0.56, 0.54), (0.25, 0.26, 0.25), n=8)
-    head.ball("stubble", (0.035, 0.145, 0), (0.525, 0.33, 0.525), n=8)
-    head.ball("skin-dad", (0.225, 0.165, 0), (0.14, 0.2, 0.27))
+    # Clipped short: hardly more than a shadow.
+    head.soft("buzz", (0.008, 0.274, 0), (0.55, 0.572, 0.552), (0.255, 0.266, 0.256), n=10,
+              warp=lambda p: (min(p[0], -0.03 + max(0, p[1] - 0.12) * 1.75), max(p[1], -0.03 - min(0, p[0] + 0.1) * -0.5), p[2]))
     for s in (-1, 1):
         head.ball("skin-dad", (0.0, 0.25, s * 0.28), (0.1, 0.15, 0.08))
-        head.soft("brown", (0.0, 0.32, s * 0.262), (0.13, 0.2, 0.04), 0.018)
-        head.ball("blush", (0.245, 0.2, s * 0.15), (0.05, 0.05, 0.085))
+        head.ball("blush", (0.245, 0.195, s * 0.16), (0.05, 0.05, 0.085))
+        # Brows up in the middle: it has been a long day.
+        head.limb("umber-l", (0.272, 0.412, s * 0.048), (0.27, 0.404, s * 0.1), 0.017, 0.018, n=9)
+        head.limb("umber-l", (0.27, 0.404, s * 0.1), (0.245, 0.376, s * 0.158), 0.018, 0.009, n=9)
     face(head, mood, 0.274, 0.3, 0.092, 0.07)
-    # Brows up, one higher: he is acting at least half of this.
-    head.limb("brown", (0.277, 0.385, 0.05), (0.262, 0.41, 0.145), 0.021, 0.015)
-    head.limb("brown", (0.277, 0.372, -0.05), (0.262, 0.376, -0.145), 0.021, 0.015)
     head.ball("skin-dad", (0.315, 0.245, 0), (0.12, 0.1, 0.11))
+    mom.ring(head, "steel", (0.34, 0.199, 0), 0.024, 0.0058, axis="x", n=22)
+    # A moustache that comes down past the corners, a tuft and a beard.
     for s in (-1, 1):
-        head.limb("brown", (0.318, 0.182, s * 0.02), (0.272, 0.16, s * 0.13), 0.04, 0.02)
-        head.limb("brown", (0.272, 0.16, s * 0.13), (0.252, 0.188, s * 0.165), 0.02, 0.01)
-    grin(head, mood, 0.283, 0.112, 0.1, 0.045)
-    if bare:
-        return head
-    # The flat cap.
-    head.ball("brown", (-0.05, 0.36, 0), (0.52, 0.36, 0.565), n=7,
-              warp=lambda p: (min(p[0], 0.12), p[1], p[2]))
+        head.limb("whisker", (0.296, 0.163, s * 0.012), (0.274, 0.146, s * 0.085), 0.03, 0.026, n=10)
+        head.limb("whisker", (0.274, 0.146, s * 0.085), (0.252, 0.092, s * 0.122), 0.026, 0.01, n=10)
+        for k, (z, y) in enumerate(((0.03, 0.15), (0.06, 0.142), (0.09, 0.128))):
+            head.limb("whisker-l", (0.316 - z * 0.3, y + 0.02, s * (z - 0.012)), (0.304 - z * 0.3, y - 0.014, s * (z + 0.012)), 0.008, 0.004, n=6)
+    grin(head, mood, 0.268, 0.108, 0.1, 0.04, "lip")
+    head.ball("whisker", (0.268, 0.072, 0), (0.035, 0.034, 0.05), n=5)
+    head.ball("whisker", (0.2, 0.02, 0), (0.17, 0.085, 0.24), n=8)
+    for k in range(7):
+        z = (k - 3) * 0.03
+        head.limb(("whisker-l", "whisker")[k % 2], (0.268 - abs(z) * 0.5, 0.036 - abs(z) * 0.1, z), (0.256 - abs(z) * 0.6, -0.028 + abs(z) * 0.25, z * 1.1), 0.024, 0.007, n=8)
+    return head
+
+
+def flat_cap(head):
     head.ball("cap", (-0.015, 0.5, 0), (0.69, 0.27, 0.68), turn=(0, 0, -7), n=8)
     head.ball("cap", (0.09, 0.505, 0), (0.56, 0.22, 0.58), turn=(0, 0, -10), n=7)
     head.soft("cap-d", (0.29, 0.425, 0), (0.29, 0.05, 0.42), (0.14, 0.024, 0.2), turn=(0, 0, -14))
     head.ball("cap-d", (-0.01, 0.637, 0), (0.07, 0.04, 0.07))
-    return head
 
 
 def dad():
@@ -499,11 +507,18 @@ def pillows():
     shield.cutout("guard", star(1.0, 0.8, 14), 0.02, (0, 0, 0))
     shield.cutout("flash-c", star(0.7, 0.82, 14), 0.02, (0, 0, 0.02))
     puff.ball("puff", (0, 0, 0), 1.0, n=4)
+    # What a raised voice looks like, going the way of +X.
+    shout = Toy()
+    for wide, thick in ((0.3, 0.035), (0.52, 0.045), (0.74, 0.055)):
+        arc = [(math.cos(u) * wide, math.sin(u) * wide * 1.1, 0) for u in [(k / 14 - 0.5) * 1.9 for k in range(15)]]
+        for k, (one, two) in enumerate(zip(arc, arc[1:])):
+            fat = lambda i: thick * (0.25 + 0.75 * math.sin(math.pi * i / 14))
+            shout.limb("flash" if wide != 0.52 else "flash-c", one, two, fat(k), fat(k + 1), n=8)
     ball = Toy()
     ball.ball("coral", (0, 0, 0), 0.62, n=8)
     ball.ball("sun", (0, 0, 0), (0.63, 0.2, 0.63), n=8)
     return {"agnes-pillow": a, "dad-pillow": b, "teddy-pillow": t, "rex-pillow": r, "amund-pillow": c, "ghost": boo, "feather": f, "ball": ball,
-            "spark": spark, "shield": shield, "puff": puff}
+            "shout": shout, "spark": spark, "shield": shield, "puff": puff}
 
 
 # --- The stage fighters are chosen on --------------------------------------------------
@@ -743,8 +758,6 @@ def nightstand(m):
 # A second outfit each, for when both sides pick the same fighter.
 ALT = {
     "agnes": {"pink": "#8a5be0", "pink-d": "#6a3fbd", "pink-l": "#c9adff", "shirt": "#fff6d8", "case-a": "#d9c6ff", "rug-h": "#7b4fd0"},
-    "dad": {"jacket": "#b5483f", "jacket-d": "#8c3530", "cap": "#a5824e", "cap-d": "#83653a", "jeans": "#5d5a66",
-            "jeans-d": "#474450", "trainer": "#3fae8a", "case-b": "#ffe6c4", "stripe": "#e0713f"},
     "amund": {"sweat": "#c22f36", "sweat-d": "#1f2f4a", "band": "#1f2f4a", "band-l": "#f0c24a", "print": "#c22f36",
               "print-d": "#c22f36", "jogger": "#2f3d5c", "jogger-d": "#223048", "creeper": "#ffffff", "case-c": "#cfe9ff"},
     "teddy": {"teddy": "#a9b6d6", "teddy-l": "#eef2fb", "teddy-d": "#6d7a9c", "coral": "#4b9ae8", "case-t": "#ffd2bd"},
@@ -757,7 +770,7 @@ def main():
     out = {"room": room(), "showcase": showcase()}
     for name, mesh in pillows().items():
         out[name] = mesh
-    for who, parts, head in (("agnes", agnes, agnes_head), ("dad", dad, dad_head), ("teddy", teddy, teddy_head), ("amund", amund, amund_head),
+    for who, parts, head in (("agnes", agnes, agnes_head), ("teddy", teddy, teddy_head), ("amund", amund, amund_head),
                              ("rex", rex, rex_head)):
         out.update({f"{who}-{name}": part for name, part in parts().items()})
         out.update({f"{who}-head{mood}": head(mood) for mood in MOODS})
@@ -766,10 +779,10 @@ def main():
                             ("dad", dad_head, costumes.dad_parts()), ("teddy", teddy_head, costumes.teddy_parts(teddy())),
                             ("rex", rex_head, costumes.rex_parts(rex()))):
         for mood in MOODS:
-            worn[f"head{mood}"] = base(mood, True) if who in ("agnes", "amund", "dad") else base(mood)
+            worn[f"head{mood}"] = base(mood, True) if who in ("agnes", "amund") else base(mood)
             getattr(costumes, who)(worn[f"head{mood}"])
         out.update({f"{who}-{name}-fun": part for name, part in worn.items()})
-    # Alma's outfits are all cut differently, so none is a recolour.
+    # The outfits of the other three are cut differently, so none is a recolour.
     for mood in MOODS:
         out[f"alma-head{mood}"] = alma_head(mood)
         out[f"alma-head{mood}-fun"] = alma_head(mood)
@@ -777,6 +790,19 @@ def main():
     for outfit, parts in (("", alma.everyday()), ("-alt", alma.leopard()), ("-fun", alma.pirate())):
         out.update({f"alma-{name}{outfit}": part for name, part in parts.items()})
     out["alma-pillow"] = alma.pillow()
+    for mood in MOODS:
+        out[f"mom-head{mood}"] = mom.head(mood, face, grin)
+        out[f"mom-head{mood}-fun"] = mom.head(mood, face, grin)
+        mom.crown(out[f"mom-head{mood}-fun"])
+    for outfit, parts in (("", mom.pyjamas()), ("-alt", mom.dress()), ("-fun", mom.queen())):
+        out.update({f"mom-{name}{outfit}": part for name, part in parts.items()})
+    out["mom-pillow"] = mom.pillow()
+    for mood in MOODS:
+        out[f"dad-head{mood}"] = dad_head(mood)
+        out[f"dad-head{mood}-alt"] = dad_head(mood)
+        flat_cap(out[f"dad-head{mood}-alt"])
+    for outfit, parts in (("", mom.pyjamas(mom.DAD)), ("-alt", dad())):
+        out.update({f"dad-{name}{outfit}": part for name, part in parts.items()})
     out.update(costumes.pillows())
     for name, mesh in out.items():
         mesh.write(MODELS / f"{name}.glb", PAINT, name)

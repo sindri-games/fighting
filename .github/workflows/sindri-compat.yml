@@ -44,15 +44,21 @@ jobs:
           workspaces: sindri-engine -> target
           key: fighting-${{ steps.engine.outputs.ref }}
 
+      - name: Check the scene is still what its script makes
+        working-directory: fighting
+        run: |
+          python3 tools/scene.py
+          git diff --exit-code
+
       - name: Verify pinned editor builds
         working-directory: sindri-engine
         run: cargo check --package sindri-editor
 
       - name: Type-check Fighting Decay
         working-directory: sindri-engine
-        run: cargo run --quiet --package decay-lsp -- --check ../fighting
+        run: cargo build --quiet --package decay-lsp && cd ../fighting && ../sindri-engine/target/debug/decay-lsp --check .
 
-      - name: Run fighter gameplay regressions
+      - name: Play the game
         working-directory: sindri-engine
         run: |
           cargo fmt --manifest-path ../fighting/tests/runtime/Cargo.toml -- --check
@@ -63,11 +69,11 @@ jobs:
         working-directory: sindri-engine
         run: cargo run --package sindri-export --bin sindri-export -- ../fighting "$RUNNER_TEMP/fighting-export" --build-id "$GITHUB_SHA"
 
-      - name: Verify export contains gameplay, background, sound and font
+      - name: Verify export contains the scripts, models, sound and font
         shell: bash
         run: |
           test -f "$RUNNER_TEMP/fighting-export/index.html"
-          find "$RUNNER_TEMP/fighting-export/assets" -type f -path '*/scripts/player.decay' -print -quit | grep -q .
-          find "$RUNNER_TEMP/fighting-export/assets" -type f -name 'bedroom.png' -print -quit | grep -q .
+          find "$RUNNER_TEMP/fighting-export/assets" -type f -path '*/scripts/fighter.decay' -print -quit | grep -q .
+          find "$RUNNER_TEMP/fighting-export/assets" -type f -path '*/models/room.glb' -print -quit | grep -q .
           find "$RUNNER_TEMP/fighting-export/assets" -type f -path '*/audio/hit.wav' -print -quit | grep -q .
-          find "$RUNNER_TEMP/fighting-export/assets" -type f -path '*/fonts/ChakraPetch-Regular.ttf' -print -quit | grep -q .
+          find "$RUNNER_TEMP/fighting-export/assets" -type f -path '*/fonts/LilitaOne-Regular.ttf' -print -quit | grep -q .

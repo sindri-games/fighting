@@ -1,0 +1,146 @@
+// Plays the second side when nobody else does. It sees only what a person
+// could, a moment late, guesses, and remembers what it has been hit by.
+
+state Cpu {
+    // 0 sleepy, 1 awake, 2 sugar rush; the story climbs past them.
+    var level: number = 1.0;
+}
+
+script Brain {
+    var wait: number = 0.0;
+    var plan: number = 0.0;
+    var saw: number = 0.0;
+    var hold: number = 0.0;
+    // How often the other side has gone low, high, and jumped in.
+    var lows: number = 1.0;
+    var overs: number = 1.0;
+    var counted: bool = false;
+    var guard_for: number = 0.0;
+    var guard_low: bool = false;
+    var decided: bool = false;
+
+    fn skill() -> number { return clamp(Cpu.level / 3.0, 0.0, 1.0); }
+    fn chance(p: number) -> bool { return Random.value() < p; }
+
+    fn update(dt: number) {
+        let me = Fighter.on(World.find("p2"));
+        let foe = Fighter.on(World.find("p1"));
+        if me == null || foe == null || me.driver != Driver.Cpu || Fight.paused { return; }
+        if !Fight.live || Fight.practice {
+            me.stick = 0.0;
+            me.low = false;
+            return;
+        }
+        let s = skill();
+        let gap = abs(foe.x - me.x);
+        let toward = sign(foe.x - me.x);
+        guard_for -= dt;
+        hold -= dt;
+        wait -= dt;
+
+        // Something is coming: see it, after a moment, and decide once.
+        let coming = foe.act == Act.Swing && foe.t < foe.move.wind + foe.move.live && gap < foe.move.reach + 1.1
+            || foe.ball_on && abs(foe.bx - me.x) < 1.6 || foe.act == Act.Flurry && foe.t > -0.2;
+        if coming {
+            saw += dt;
+            if !counted {
+                counted = true;
+                if foe.move.level == Level.Low { lows += 1.0; }
+                if foe.move.level == Level.Over { overs += 1.0; }
+            }
+            if !decided && saw > 0.3 - s * 0.22 {
+                decided = true;
+                if chance(0.24 + s * 0.62) {
+                    guard_for = 0.34;
+                    // Reads the move if it is quick enough, else plays the odds.
+                    guard_low = chance(lows / (lows + overs));
+                    if chance(s) { guard_low = foe.move.level == Level.Low; }
+                }
+            }
+        } else {
+            saw = 0.0;
+            counted = false;
+            decided = false;
+        }
+        if guard_for > 0.0 && me.y <= 0.0 {
+            me.stick = -toward;
+            me.low = guard_low;
+            return;
+        }
+
+        // Carrying on a string that landed.
+        if me.act == Act.Swing && me.landed == 1.0 {
+            if me.want_age > 0.3 && chance((0.1 + s * 0.5) * dt * 30.0) {
+                if me.giggle >= 100.0 && chance(0.5) { me.ask(Kind.Super); }
+                else if me.kind == Kind.Slap && chance(0.35) { me.ask(Kind.Special); }
+                else if chance(0.6) { me.ask(Kind.Light); }
+                else { me.low = chance(0.5); me.ask(Kind.Smash); }
+            }
+            return;
+        }
+        if me.act != Act.Ready { return; }
+
+        // An open foe is an invitation.
+        let open = foe.act == Act.Swing && foe.t > foe.move.wind + foe.move.live;
+        if open && gap < 1.5 && wait < 0.25 && chance(s * dt * 12.0) {
+            me.low = false;
+            if me.giggle >= 100.0 { me.ask(Kind.Super); } else { me.ask(Kind.Smash); }
+            wait = 0.4;
+            return;
+        }
+        // Somebody falling out of the air gets a pillow on the way.
+        if foe.y > 0.6 && gap < 1.4 && foe.act != Act.Down && chance((0.05 + s) * dt * 5.0) {
+            me.low = true;
+            me.ask(Kind.Smash);
+            wait = 0.4;
+            return;
+        }
+
+        if wait <= 0.0 {
+            think(me, foe, gap, toward, s);
+        }
+        steer(me, gap, toward);
+    }
+
+    // Picks the next thing to do and how long to do it.
+    fn think(me: Fighter, foe: Fighter, gap: number, toward: number, s: number) {
+        wait = Random.range(0.16, 0.62 - s * 0.32);
+        me.low = false;
+        let near = 0.95 + me.body.arm + foe.body.half;
+        if me.giggle >= 100.0 && gap < 2.6 && foe.act != Act.Down && chance(0.25 + s * 0.4) {
+            me.ask(Kind.Super);
+            plan = 0.0;
+            return;
+        }
+        if gap < near {
+            let roll = Random.value();
+            if roll < 0.32 + s * 0.12 { me.ask(Kind.Light); plan = 0.0; }
+            else if roll < 0.54 { me.low = true; me.ask(Kind.Light); plan = 3.0; }
+            else if roll < 0.66 { me.ask(Kind.Smash); plan = 0.0; }
+            else if roll < 0.78 { me.ask(Kind.Special); plan = 0.0; }
+            else if roll < 0.9 { plan = 2.0; }
+            else { me.dash = -toward; plan = 0.0; }
+        } else if gap < near + 1.7 {
+            let roll = Random.value();
+            if roll < 0.44 + s * 0.12 { plan = 1.0; }
+            else if roll < 0.62 { me.dash = toward; plan = 1.0; }
+            else if roll < 0.72 { me.ask(Kind.Special); plan = 0.0; }
+            else if roll < 0.84 { me.stick = toward; me.jump_age = 0.0; plan = 4.0; }
+            else { plan = 2.0; }
+        } else {
+            if me.who == Who.Rex && chance(0.45) { me.ask(Kind.Special); plan = 0.0; }
+            else if chance(0.3) { me.dash = toward; plan = 1.0; }
+            else { plan = 1.0; }
+        }
+    }
+
+    fn steer(me: Fighter, gap: number, toward: number) {
+        me.stick = 0.0;
+        if plan == 1.0 && gap > 0.8 + me.body.arm { me.stick = toward; }
+        if plan == 2.0 { me.stick = -toward; }
+        if plan == 4.0 {
+            me.stick = toward;
+            if me.y > 0.5 && me.vy < 1.0 && gap < 1.6 { me.ask(Kind.Light); plan = 0.0; }
+        }
+    }
+}

@@ -2,4 +2,42 @@ format_version = 1
 
 [project]
 name = "Family Fighter"
-main_scene = "main.scene.json"
+main_scene = "assets/fighter.scene"
+
+[assets]
+include = [
+    "ui/game.weave",
+    "audio/agnes.wav",
+    "audio/amund.wav",
+    "audio/dad.wav",
+    "audio/teddy.wav",
+    "audio/rex.wav",
+    "audio/bell.wav",
+    "audio/block.wav",
+    "audio/boing.wav",
+    "audio/cheer.wav",
+    "audio/confirm.wav",
+    "audio/dash.wav",
+    "audio/flop.wav",
+    "audio/hit.wav",
+    "audio/hit-heavy.wav",
+    "audio/jump.wav",
+    "audio/ko.wav",
+    "audio/land.wav",
+    "audio/move.wav",
+    "audio/no.wav",
+    "audio/perfect.wav",
+    "audio/round.wav",
+    "audio/squeak.wav",
+    "audio/super.wav",
+    "audio/thump.wav",
+    "audio/tick.wav",
+    "audio/versus.wav",
+    "audio/whoosh.wav",
+    "audio/whoosh-heavy.wav",
+    "audio/win.wav",
+    "audio/wipe.wav",
+    "audio/menu.ogg",
+    "audio/select.ogg",
+    "audio/fight.ogg",
+]

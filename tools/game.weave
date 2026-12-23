@@ -1,0 +1,256 @@
+/* Family Fighter's screens. `tools/scene.py` writes this out as
+   `assets/ui/game.weave`, turning `q` into a real unit: a 720th of the
+   window's height. So everything is drawn as if the window were 720 tall,
+   and a phone gets the same picture as a desk.
+
+   An anchored element is placed by its middle; `y` counts upwards. */
+
+.screen { width: 100vw; height: 100vh; }
+
+.words {
+    color: #fffaf0;
+    text-align: center;
+    width: 100%;
+    height: 30q;
+    font-size: 24q;
+    line-height: 28q;
+}
+
+@keyframes slam {
+    0% { width: 1200q; height: 420q; tint: #ffffff00; }
+    55% { width: 560q; height: 190q; tint: #ffffff; }
+    75% { width: 700q; height: 236q; }
+}
+@keyframes from-left { 0% { x: -40vw; } 70% { x: 27vw; } }
+@keyframes from-right { 0% { x: 40vw; } 70% { x: -27vw; } }
+@keyframes breathe { 50% { color: #ffd84a; } }
+@keyframes glow { 50% { tint: #ffffff50; } }
+@keyframes sweep { 0% { x: -260q; } 100% { x: 0q; } }
+
+/* --- Plates that can be chosen ------------------------------------------- */
+
+.row { width: 420q; height: 62q; }
+.row-plate, .row-lit { position: absolute; x: 0q; y: 0q; width: 100%; height: 100%; }
+.row-lit { tint: #ffffff00; transition: tint 90ms ease-out; }
+.row.on > .row-lit { tint: #ffffff; }
+.row-plate { transition: width 120ms ease-out; }
+.row-label { position: absolute; x: 0q; y: 2q; width: 360q; height: 40q; font-size: 31q; line-height: 38q; }
+.row.on > .row-label { color: #3a1a5e; }
+.row-left { x: -62q; width: 230q; text-align: start; }
+.row-value { position: absolute; x: 88q; y: 2q; width: 190q; height: 34q; font-size: 25q; line-height: 32q; color: #ffd84a; text-align: end; }
+.row.on > .row-value { color: #b3165c; }
+
+/* --- Title ----------------------------------------------------------------- */
+
+.title-shade { anchor: bottom; y: 144q; width: 100vw; height: 300q; }
+.title-logo { anchor: center; y: 150q; width: 560q; height: 340q; }
+.title-line-box { anchor: center; y: -46q; width: 90vw; height: 44q; }
+.title-line { font-size: 30q; line-height: 38q; height: 40q; color: #ffd84a; }
+.title-press-box { anchor: bottom; y: 78q; width: 90vw; height: 50q; }
+.title-press { font-size: 34q; line-height: 42q; height: 44q; animation: breathe 1100ms ease-in-out infinite; }
+
+/* --- Menu ------------------------------------------------------------------ */
+
+.menu-shade { anchor: left; x: 320q; width: 660q; height: 100vh; }
+.menu-logo { anchor: top_left; x: 252q; y: -104q; width: 310q; height: 188q; }
+.menu-list {
+    anchor: left; x: 258q; y: -74q; width: 440q; height: 480q;
+    direction: column; gap: 5q; align-items: center; justify-content: center;
+}
+.menu-hint-box { anchor: bottom_right; x: -330q; y: 44q; width: 620q; height: 40q; }
+.menu-hint { font-size: 25q; line-height: 32q; height: 34q; text-align: end; }
+
+/* --- Choosing a fighter ------------------------------------------------------ */
+
+.select-ribbon { anchor: top; y: -50q; width: 620q; height: 76q; }
+.select-title { position: absolute; x: 0q; y: 3q; width: 540q; font-size: 38q; line-height: 46q; height: 48q; }
+.select-shade { anchor: bottom; y: 125q; width: 100vw; height: 260q; }
+
+.side { anchor: bottom_left; width: max(40q, calc(50vw - 300q)); max-width: 390q; height: 212q; y: 122q; }
+.side-1 { x: calc(16q + min(25vw - 150q, 195q)); }
+.side-2 { anchor: bottom_right; x: calc(-16q - min(25vw - 150q, 195q)); }
+.side {
+    direction: column; gap: 3q; align-items: center; justify-content: start;
+    padding: 34q 26q 10q 26q;
+}
+.side-panel { position: absolute; x: 0q; y: 12q; width: calc(100% + 52q); height: calc(100% + 44q); }
+.side-tag { position: absolute; x: 0q; y: 108q; width: calc(100% + 10q); max-width: 300q; height: 62q; }
+.side-name { position: absolute; x: 0q; y: 4q; font-size: 40q; line-height: 48q; height: 50q; }
+.side-line { font-size: 21q; line-height: 27q; height: 30q; color: #e4d6ff; }
+.stat { width: 100%; height: 28q; direction: row; gap: 8q; align-items: center; justify-content: start; }
+.stat-word { width: 88q; height: 24q; font-size: 19q; line-height: 24q; text-align: start; color: #c4b0ee; }
+.stat-well { width: max(4q, calc(100% - 100q)); height: 15q; background: #1b0d3a; border-radius: 4q; }
+.stat-fill { position: absolute; x: 0q; y: 0q; width: max(4q, calc(100% - 4q)); height: 11q; }
+.stat-move { width: max(4q, calc(100% - 100q)); height: 26q; font-size: 23q; line-height: 26q; text-align: start; color: #ffd84a; }
+.side-ok { anchor: bottom_left; y: 300q; width: 170q; height: 62q; }
+.side-ok-1 { x: calc(16q + min(25vw - 150q, 195q)); }
+.side-ok-2 { anchor: bottom_right; x: calc(-16q - min(25vw - 150q, 195q)); }
+.side-ok-word { position: absolute; x: 0q; y: 3q; font-size: 32q; line-height: 40q; height: 42q; color: #d6246c; }
+.mystery { anchor: center; y: 70q; width: 200q; height: 260q; }
+.mystery-1 { x: -26vh; }
+.mystery-2 { x: 26vh; }
+.mystery-mark { position: absolute; x: 0q; y: 0q; width: 200q; font-size: 220q; line-height: 250q; height: 260q; color: #ffd84a; }
+.select-secret { anchor: center; x: 34vh; y: 70q; width: 360q; height: 260q; }
+.select-secret-mark { width: 360q; }
+.select-secret-word { position: absolute; x: 0q; y: -160q; width: 360q; font-size: 30q; line-height: 38q; height: 40q; }
+
+.cards {
+    anchor: bottom; y: 132q; width: 590q; height: 130q;
+    direction: row; gap: 4q; align-items: center; justify-content: center;
+}
+.card { width: 92q; height: 92q; tint: #b9a8d8; transition: width 110ms ease-out, height 110ms ease-out, tint 110ms ease-out; }
+.card.one, .card.two, .card:hover { width: 106q; height: 106q; tint: #ffffff; }
+.cursor { position: absolute; x: 0q; y: 0q; width: 127q; height: 127q; tint: #ffffff00; }
+.card.one > .cursor-one, .card.two > .cursor-two { tint: #ffffff; }
+.card.one.two > .cursor-two { width: 139q; height: 139q; }
+.select-prompt-box { anchor: bottom; y: 34q; width: 620q; height: 36q; }
+.select-prompt { font-size: 23q; line-height: 30q; height: 32q; }
+
+/* A squarish window: the panels take half each and the cards stand above them. */
+.side.narrow { width: 40vw; x: 24vw; }
+.side-2.narrow { x: -24vw; }
+.cards.narrow { y: 316q; }
+.side-ok.narrow { x: 24vw; y: 424q; }
+.side-ok-2.narrow { x: -24vw; }
+
+/* --- Face to face -------------------------------------------------------------- */
+
+.versus-shade { anchor: bottom; y: 164q; width: 100vw; height: 340q; }
+.versus-tag { width: 46vw; max-width: 620q; height: 116q; y: 150q; }
+.versus-tag-1 { anchor: bottom_left; x: 24vw; animation: from-left 420ms ease-out; }
+.versus-tag-2 { anchor: bottom_right; x: -24vw; animation: from-right 420ms ease-out; }
+.versus-name { position: absolute; x: 0q; y: 6q; font-size: 82q; line-height: 96q; height: 98q; }
+.versus-line-box { width: 46vw; height: 40q; y: 70q; }
+.versus-line-box-1 { anchor: bottom_left; x: 24vw; }
+.versus-line-box-2 { anchor: bottom_right; x: -24vw; }
+.versus-line { font-size: 28q; line-height: 36q; height: 38q; }
+.versus-mark { tint: #ffffff; anchor: center; y: 20q; width: 262q; height: 210q; animation: vs 420ms ease-out; }
+@keyframes vs { 0% { width: 900q; height: 720q; tint: #ffffff00; } 60% { width: 210q; height: 168q; tint: #ffffff; } }
+.versus-ribbon { anchor: top; y: -54q; width: 440q; height: 74q; }
+.versus-where { position: absolute; x: 0q; y: 3q; width: 380q; font-size: 32q; line-height: 40q; height: 42q; }
+
+/* --- The fight ------------------------------------------------------------------ */
+
+.hud-shade { anchor: top; y: -77q; width: 100vw; height: 160q; tint: #ffffffb0; }
+.face { width: 104q; height: 104q; anchor: top_left; x: 64q; y: -62q; }
+.face-2 { anchor: top_right; x: -64q; }
+.bar { anchor: top_left; y: -40q; width: max(40q, calc(50vw - 170q)); height: 42q; x: calc(25vw + 22q); }
+.bar-2 { anchor: top_right; x: calc(-25vw - 22q); }
+.bar-back { position: absolute; x: 0q; y: 0q; width: 100%; height: 100%; }
+.bar-fill { position: absolute; x: 0q; y: 2q; width: max(4q, calc(100% - 22q)); height: 26q; }
+.bar.weak > .health { animation: hurt 420ms ease-in-out infinite; }
+@keyframes hurt { 50% { tint: #ff5a4a; } }
+.hud-name-box { anchor: top_left; x: 236q; y: -82q; width: 220q; height: 38q; }
+.hud-name-box-2 { anchor: top_right; x: -236q; }
+.hud-name { font-size: 29q; line-height: 36q; height: 38q; text-align: start; }
+#hud-name-2 { text-align: end; }
+.pips { anchor: top_left; x: calc(50vw - 116q); y: -78q; width: 80q; height: 30q; direction: row; gap: 2q; align-items: center; justify-content: center; }
+.pips-2 { anchor: top_right; x: calc(116q - 50vw); }
+.pip { width: 37q; height: 28q; }
+.pip-lit { position: absolute; x: 0q; y: 0q; width: 37q; height: 28q; tint: #ffffff00; }
+.pip.won > .pip-lit { tint: #ffffff; }
+.timer { anchor: top; y: -60q; width: 108q; height: 108q; }
+.timer-text { position: absolute; x: 0q; y: 6q; width: 100q; font-size: 50q; line-height: 58q; height: 60q; }
+.timer.late > .timer-text { color: #ff8a8a; }
+.hud-pause { anchor: top; y: -136q; width: 62q; height: 42q; }
+.hud-pause-word { position: absolute; x: 0q; y: 2q; width: 40q; font-size: 21q; line-height: 26q; height: 28q; color: #4a2a86; }
+
+.meter { anchor: bottom_left; x: 212q; y: 40q; width: 380q; height: 36q; }
+.meter-2 { anchor: bottom_right; x: -212q; }
+.meter.raised { anchor: top_left; x: 226q; y: -122q; width: 300q; height: 30q; }
+.meter-2.raised { anchor: top_right; x: -226q; }
+.meter-back { position: absolute; x: 0q; y: 0q; width: 100%; height: 100%; }
+.meter-fill { position: absolute; x: 0q; y: 2q; width: max(4q, calc(100% - 20q)); height: 20q; }
+.meter-lit { tint: #ffffff00; }
+.meter.full > .meter-lit { tint: #ffffff; animation: glow 500ms ease-in-out infinite; }
+.meter-word { position: absolute; x: 0q; y: 22q; width: 340q; font-size: 21q; line-height: 26q; height: 28q; text-align: start; }
+#meter-word-2, #meter-go-2 { text-align: end; }
+.meter.raised > .meter-word { y: 2q; width: 262q; font-size: 17q; line-height: 22q; height: 24q; }
+.meter-go { color: #ffd84a; }
+
+.combo { anchor: left; x: 130q; y: 92q; width: 220q; height: 170q; animation: sweep 160ms ease-out; }
+.combo-2 { anchor: right; x: -130q; animation: none; }
+.combo-count { position: absolute; x: -40q; y: 28q; width: 130q; font-size: 96q; line-height: 108q; height: 110q; color: #ffd84a; text-align: end; }
+.combo-hits { position: absolute; x: 66q; y: 10q; width: 100q; font-size: 38q; line-height: 46q; height: 48q; text-align: start; }
+.combo-word { position: absolute; x: 0q; y: -48q; width: 300q; font-size: 32q; line-height: 40q; height: 42q; color: #ff9ac0; }
+
+.super { anchor: left; x: 27vw; y: -196q; width: 54vw; height: 104q; }
+.super-1 { animation: from-left 260ms ease-out; }
+.super-2 { anchor: right; x: -27vw; animation: from-right 260ms ease-out; }
+.super-name { position: absolute; x: 0q; y: 6q; font-size: 60q; line-height: 72q; height: 74q; }
+
+.call { tint: #ffffff; anchor: center; y: 70q; width: 640q; height: 216q; animation: slam 300ms ease-out; }
+.call-round-1 { width: 720q; height: 209q; }
+.call-round-2 { width: 740q; height: 209q; }
+.call-round-3 { width: 860q; height: 180q; }
+.call-fight { width: 720q; height: 235q; }
+.call-lights-out { width: 940q; height: 183q; }
+.call-perfect { width: 800q; height: 205q; }
+.call-time-up { width: 760q; height: 200q; }
+.call-draw { width: 660q; height: 215q; }
+
+.practice-tips {
+    anchor: top_right; x: -232q; y: -232q; width: 420q; height: 178q;
+    direction: column; gap: 3q; align-items: center; justify-content: center;
+}
+.practice-back { position: absolute; x: 0q; y: 0q; width: 420q; height: 190q; tint: #ffffffc8; }
+.practice-line { width: 366q; font-size: 19q; line-height: 26q; height: 30q; text-align: start; }
+
+/* Thumbs: the left half steers, these are the right. */
+.touch-button { anchor: bottom_right; width: 122q; height: 122q; }
+.touch-button:active { tint: #ffd0e0; }
+.touch-word { position: absolute; x: 0q; y: 5q; width: 120q; font-size: 27q; line-height: 34q; height: 36q; }
+.touch-0 { x: -238q; y: 82q; }
+.touch-1 { x: -106q; y: 132q; }
+.touch-2 { x: -238q; y: 214q; }
+.touch-3 { x: -106q; y: 264q; tint: #ffffff70; }
+.touch-3.full { tint: #ffffff; }
+.touch-4 { x: -370q; y: 82q; }
+
+/* --- Afterwards ------------------------------------------------------------------ */
+
+.result-shade { anchor: left; x: 368q; width: 760q; height: 100vh; }
+.result-words {
+    anchor: left; x: 300q; y: 170q; width: 520q; height: 300q;
+    direction: column; gap: 0q; align-items: center; justify-content: center;
+}
+.result-name { font-size: 112q; line-height: 124q; height: 124q; }
+.result-wins { width: 390q; height: 112q; }
+.result-quote { font-size: 31q; line-height: 42q; height: 48q; }
+.result-list { anchor: left; x: 300q; y: -150q; width: 440q; height: 220q; direction: column; gap: 6q; align-items: center; justify-content: center; }
+
+/* --- How to play ------------------------------------------------------------------- */
+
+.guide-dim, .pause-dim { width: 100vw; height: 100vh; tint: #170a34b8; }
+.guide-ribbon, .pause-ribbon { anchor: top; y: -56q; width: 460q; height: 78q; }
+.guide-title, .pause-title { position: absolute; x: 0q; y: 3q; width: 400q; font-size: 42q; line-height: 50q; height: 52q; }
+.guide-page { anchor: center; y: 4q; width: 47vw; max-width: 600q; height: 470q; padding: 20q 48q; direction: column; gap: 4q; align-items: center; justify-content: center; }
+.guide-moves { x: calc(-1 * min(24vw, 308q)); }
+.guide-tips { x: min(24vw, 308q); gap: 8q; }
+.guide-back-page { position: absolute; x: 0q; y: 0q; width: calc(100% + 96q); height: calc(100% + 40q); }
+.guide-move { width: 100%; height: 44q; direction: row; gap: 6q; align-items: center; justify-content: space-between; }
+.guide-what { width: max(4q, calc(100% - 196q)); height: 30q; font-size: 22q; line-height: 28q; text-align: start; }
+.guide-chip { width: 186q; height: 44q; }
+.guide-key { position: absolute; x: 0q; y: 2q; width: 170q; font-size: 21q; line-height: 26q; height: 28q; color: #4a2a86; }
+.guide-tip { font-size: 21q; line-height: 25q; height: 50q; text-align: start; }
+.guide-back { anchor: bottom; y: 52q; width: 260q; }
+
+.pause-list { anchor: center; y: -10q; width: 440q; height: 240q; direction: column; gap: 8q; align-items: center; justify-content: center; }
+
+.ending-shade { anchor: bottom; y: 193q; width: 100vw; height: 400q; }
+.ending-mark { anchor: center; y: 170q; width: 900q; height: 190q; }
+.ending-line-box { anchor: bottom; y: 160q; width: 90vw; height: 50q; }
+.ending-line { font-size: 31q; line-height: 40q; height: 44q; }
+.ending-go { anchor: bottom; y: 74q; width: 340q; }
+
+/* --- Between screens ------------------------------------------------------------------ */
+
+.wipe { anchor: center; x: -400vw; width: 260vw; height: 130vh; }
+.wipe.go { animation: wiping 750ms linear; }
+@keyframes wiping { 0% { x: -190vw; } 40% { x: 0vw; } 50% { x: 0vw; } 100% { x: 190vw; } }
+
+.turn-phone { anchor: center; x: -400vw; width: 100vw; height: 100vh; background: #2a1454; }
+.turn-word { position: absolute; x: 0q; y: 0q; width: 80vw; font-size: 7vw; line-height: 9vw; height: 40vw; }
+@media (orientation: portrait) {
+    .turn-phone { x: 0vw; }
+}

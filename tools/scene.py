@@ -36,7 +36,7 @@ def entity(id, components, at=(0, 0, 0), turn=(0, 0, 0), scale=1.0, parent=None)
     return e
 
 
-FIGHTERS = ("agnes", "amund", "dad", "teddy", "rex")
+FIGHTERS = ("agnes", "amund", "alma", "dad", "teddy", "rex")
 
 
 def script(name, source, **properties):
@@ -62,6 +62,8 @@ JOINTS = {
             "leg": (0.0, -0.08, 0.15), "knee": -0.36, "grip": (0.05, -0.4, 0.0), "swell": 1.28},
     "amund": {"hip": 0.47, "body": 0.06, "neck": 0.435, "shoulder": (0.0, 0.375, 0.2), "elbow": -0.17,
               "leg": (0.0, -0.05, 0.105), "knee": -0.16, "grip": (0.03, -0.21, 0.0), "swell": 1.04},
+    "alma": {"hip": 0.57, "body": 0.06, "neck": 0.47, "shoulder": (0.0, 0.41, 0.19), "elbow": -0.19,
+             "leg": (0.0, -0.05, 0.1), "knee": -0.2, "grip": (0.03, -0.23, 0.0), "swell": 1.08},
     "teddy": {"hip": 0.48, "body": 0.1, "neck": 0.5, "shoulder": (0.02, 0.42, 0.32), "elbow": -0.19,
               "leg": (0.02, -0.06, 0.18), "knee": -0.16, "grip": (0.04, -0.25, 0.0), "swell": 1.12},
     "rex": {"hip": 0.62, "body": 0.12, "neck": 0.55, "shoulder": (0.08, 0.42, 0.22), "elbow": -0.16,
@@ -168,7 +170,7 @@ def scene():
     return {"format_version": 10, "metadata": {"name": "Family Fighter"}, "entities": e}
 
 
-SOUNDS = ("agnes", "amund", "dad", "teddy", "rex", "bell", "block", "boing", "cheer", "confirm", "dash", "flop", "hit", "hit-heavy",
+SOUNDS = ("agnes", "amund", "alma", "dad", "teddy", "rex", "bell", "block", "boing", "cheer", "confirm", "dash", "flop", "hit", "hit-heavy",
           "jump", "ko", "land", "move", "no", "perfect", "round", "squeak", "super", "thump", "tick", "versus", "whoosh",
           "whoosh-heavy", "win", "wipe")
 SONGS = ("menu", "select", "fight")

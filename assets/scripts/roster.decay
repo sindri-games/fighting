@@ -1,9 +1,9 @@
 // Who can fight, what each of them is like, and every move they have.
 // Distances are metres, times seconds, speeds metres a second.
 
-enum Who { Agnes, Amund, Dad, Teddy, Rex }
+enum Who { Agnes, Amund, Alma, Dad, Teddy, Rex }
 
-shared const FIGHTERS: number = 5.0;
+shared const FIGHTERS: number = 6.0;
 
 struct Body {
     hp: number, walk: number, jump: number, power: number,
@@ -62,6 +62,7 @@ shared fn outfit_slug(index: number) -> String {
 shared fn outfit_name(who: Who, index: number) -> String {
     let names = match who {
         Who.Agnes => ["DUNGAREES", "GRAPE", "BUSY BEE"], Who.Amund => ["SPOOKY", "TARTAN", "SNOW DAY"],
+        Who.Alma => ["TEDDY BEAR", "LEOPARD", "PIRATE"],
         Who.Dad => ["BOMBER", "WEEKEND", "BATHROBE"], Who.Teddy => ["JUST FUR", "BLUEBERRY", "SUPER TED"],
         Who.Rex => ["SCALES", "BUBBLEGUM", "PYJAMAS"],
     };
@@ -70,7 +71,7 @@ shared fn outfit_name(who: Who, index: number) -> String {
 
 // What each of them brings when nobody chooses for them.
 shared fn favourite(who: Who) -> number {
-    return match who { Who.Agnes => 5.0, Who.Amund => 2.0, Who.Dad => 3.0, Who.Teddy => 4.0, Who.Rex => 1.0 };
+    return match who { Who.Agnes => 5.0, Who.Amund => 2.0, Who.Alma => 0.0, Who.Dad => 3.0, Who.Teddy => 4.0, Who.Rex => 1.0 };
 }
 
 enum Kind { Rest, Light, Slap, Smash, Poke, Lift, Air, Dive, Special, Super }
@@ -95,20 +96,22 @@ struct Move {
 
 shared fn who_at(index: number) -> Who {
     if index == 1.0 { return Who.Amund; }
-    if index == 2.0 { return Who.Dad; }
-    if index == 3.0 { return Who.Teddy; }
-    if index == 4.0 { return Who.Rex; }
+    if index == 2.0 { return Who.Alma; }
+    if index == 3.0 { return Who.Dad; }
+    if index == 4.0 { return Who.Teddy; }
+    if index == 5.0 { return Who.Rex; }
     return Who.Agnes;
 }
 
 shared fn slug_of(who: Who) -> String {
-    return match who { Who.Agnes => "agnes", Who.Amund => "amund", Who.Dad => "dad", Who.Teddy => "teddy", Who.Rex => "rex" };
+    return match who { Who.Agnes => "agnes", Who.Amund => "amund", Who.Alma => "alma", Who.Dad => "dad", Who.Teddy => "teddy", Who.Rex => "rex" };
 }
 
 shared fn body_of(who: Who) -> Body {
     return match who {
         Who.Agnes => Body(hp: 108.0, walk: 3.5, jump: 7.6, power: 0.98, slow: 0.88, arm: 0.0, half: 0.27, tall: 1.1, hip: 0.375),
         Who.Amund => Body(hp: 108.0, walk: 3.2, jump: 7.4, power: 1.02, slow: 0.95, arm: 0.05, half: 0.29, tall: 1.28, hip: 0.47),
+        Who.Alma => Body(hp: 109.0, walk: 3.0, jump: 7.6, power: 1.03, slow: 0.98, arm: 0.1, half: 0.3, tall: 1.5, hip: 0.57),
         Who.Dad => Body(hp: 112.0, walk: 2.3, jump: 6.7, power: 1.1, slow: 1.2, arm: 0.42, half: 0.38, tall: 2.15, hip: 0.93),
         Who.Teddy => Body(hp: 114.0, walk: 2.6, jump: 6.8, power: 1.1, slow: 1.04, arm: 0.08, half: 0.36, tall: 1.5, hip: 0.48),
         Who.Rex => Body(hp: 109.0, walk: 2.9, jump: 7.2, power: 1.05, slow: 1.0, arm: 0.12, half: 0.36, tall: 1.6, hip: 0.62),
@@ -141,6 +144,9 @@ shared fn move_of(kind: Kind, who: Who, pillow: number) -> Move {
             // Boo: gone in a puff, and then behind you.
             Who.Amund => Move(wind: 0.3, live: 0.12, rest: 0.32, damage: 11.0, reach: 1.0, low: 0.0, high: 1.8, level: Level.Mid,
                 push: 3.4, loft: 3.0, stun: 0.45, back: Pose.Crouch, hit: Pose.SlapHit, step: 0.6, weight: 0.55),
+            // Cartwheel: feet over head and into people, above anything low.
+            Who.Alma => Move(wind: 0.18, live: 0.46, rest: 0.3, damage: 11.0, reach: 0.62, low: 0.0, high: 1.7, level: Level.Over,
+                push: 3.0, loft: 5.0, stun: 0.5, back: Pose.Crouch, hit: Pose.Wheel, step: 0.0, weight: 0.55),
             // Belly flop: up, over, and all of him down at once.
             Who.Dad => Move(wind: 0.2, live: 1.4, rest: 0.5, damage: 19.0, reach: 0.75, low: -0.3, high: 0.9, level: Level.Over,
                 push: 4.2, loft: 4.6, stun: 0.6, back: Pose.Crouch, hit: Pose.Flop, step: 0.0, weight: 1.0),
@@ -173,25 +179,25 @@ shared fn move_of(kind: Kind, who: Who, pillow: number) -> Move {
 }
 
 shared fn name_of(who: Who) -> String {
-    return match who { Who.Agnes => "AGNES", Who.Amund => "AMUND", Who.Dad => "DAD", Who.Teddy => "TEDDY", Who.Rex => "REX" };
+    return match who { Who.Agnes => "AGNES", Who.Amund => "AMUND", Who.Alma => "ALMA", Who.Dad => "DAD", Who.Teddy => "TEDDY", Who.Rex => "REX" };
 }
 shared fn line_of(who: Who) -> String {
     return match who {
-        Who.Agnes => "Two years old. Not tired.", Who.Amund => "Five more minutes. Please!", Who.Dad => "Has work in the morning.",
+        Who.Agnes => "Nearly two. Not tired.", Who.Amund => "Nearly five. Five more minutes!", Who.Alma => "Eight. Gets to stay up later.", Who.Dad => "Has work in the morning.",
         Who.Teddy => "Hugs first, asks later.", Who.Rex => "Extinct? Says who?",
     };
 }
 shared fn special_of(who: Who) -> String {
-    return match who { Who.Agnes => "ZOOMIES", Who.Amund => "BOO!", Who.Dad => "BELLY FLOP", Who.Teddy => "BEAR HUG", Who.Rex => "FETCH!" };
+    return match who { Who.Agnes => "ZOOMIES", Who.Amund => "BOO!", Who.Alma => "CARTWHEEL", Who.Dad => "BELLY FLOP", Who.Teddy => "BEAR HUG", Who.Rex => "FETCH!" };
 }
 shared fn super_of(who: Who) -> String {
     return match who {
-        Who.Agnes => "NO BEDTIME!", Who.Amund => "ONE MORE LEVEL!", Who.Dad => "BECAUSE I SAID SO!", Who.Teddy => "STUFFING STORM!", Who.Rex => "TANTRUM REX!",
+        Who.Agnes => "NO BEDTIME!", Who.Amund => "ONE MORE LEVEL!", Who.Alma => "BIG SISTER RULES!", Who.Dad => "BECAUSE I SAID SO!", Who.Teddy => "STUFFING STORM!", Who.Rex => "TANTRUM REX!",
     };
 }
 shared fn quote_of(who: Who) -> String {
     return match who {
-        Who.Agnes => "\"Again! Again!\"", Who.Amund => "\"Ha! Did you see that?\"", Who.Dad => "\"Right. Teeth. Now.\"",
+        Who.Agnes => "\"Again! Again!\"", Who.Amund => "\"Ha! Did you see that?\"", Who.Alma => "\"I'm the oldest. I win.\"", Who.Dad => "\"Right. Teeth. Now.\"",
         Who.Teddy => "\"There, there. Sleep tight.\"", Who.Rex => "\"Rawr means good night.\"",
     };
 }

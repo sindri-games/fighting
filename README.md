@@ -1,6 +1,6 @@
 <div align="center">
 
-<a href="https://sindri-games.github.io/fighting/"><img src="docs/images/banner.jpg" alt="Family Fighter: Agnes, Teddy, Rex, Amund and Dad in a bedroom, pillows raised" width="100%"></a>
+<a href="https://sindri-games.github.io/fighting/"><img src="docs/images/banner.jpg" alt="Family Fighter: Agnes, Teddy, Rex, Amund, Alma and Dad in a bedroom, pillows raised" width="100%"></a>
 
 ### It is bedtime. Nobody is tired. Somebody has a pillow.
 
@@ -20,8 +20,9 @@ Plays in the browser: keyboard, gamepad, or a phone held sideways.
 
 | | | |
 | :---: | --- | --- |
-| <img src="docs/images/outfits-agnes.png" alt="Agnes's three outfits" width="280"> | **Agnes**<br>*Two years old. Not tired.*<br>Small, quick and hard to pin down. | **Zoomies**: a spinning run through people<br>**Super:** No Bedtime! |
-| <img src="docs/images/outfits-amund.png" alt="Amund's three outfits" width="280"> | **Amund**<br>*Five more minutes. Please!*<br>A bit of everything, and a sneak. | **Boo!**: leaves a ghost, turns up behind you<br>**Super:** One More Level! |
+| <img src="docs/images/outfits-agnes.png" alt="Agnes's three outfits" width="280"> | **Agnes**<br>*Nearly two. Not tired.*<br>Small, quick and hard to pin down. | **Zoomies**: a spinning run through people<br>**Super:** No Bedtime! |
+| <img src="docs/images/outfits-amund.png" alt="Amund's three outfits" width="280"> | **Amund**<br>*Nearly five. Five more minutes!*<br>A bit of everything, and a sneak. | **Boo!**: leaves a ghost, turns up behind you<br>**Super:** One More Level! |
+| <img src="docs/images/outfits-alma.png" alt="Alma's three outfits" width="280"> | **Alma**<br>*Eight. Gets to stay up later.*<br>The oldest, and good at all of it. | **Cartwheel**: feet first, right over low swings<br>**Super:** Big Sister Rules! |
 | <img src="docs/images/outfits-dad.png" alt="Dad's three outfits" width="280"> | **Dad**<br>*Has work in the morning.*<br>Slow. Long arms. Hits like a dad. | **Belly Flop**: up, over, and down with everything<br>**Super:** Because I Said So! |
 | <img src="docs/images/outfits-teddy.png" alt="Teddy's three outfits" width="280"> | **Teddy**<br>*Hugs first, asks later.*<br>Sturdy, and best kept at arm's length. | **Bear Hug**: cannot be guarded<br>**Super:** Stuffing Storm! |
 | <img src="docs/images/outfits-rex.png" alt="Rex's three outfits" width="280"> | **Rex**<br>*Extinct? Says who?*<br>The one who fights from across the room. | **Fetch!**: throws the beach ball<br>**Super:** Tantrum Rex! |
@@ -44,7 +45,7 @@ Pillows change every ordinary swing, and anybody can hold any of them.
 
 ## Ways to play
 
-- **Story:** five fights to stay up, the last one against yourself.
+- **Story:** six fights to stay up, the last one against yourself.
 - **Versus CPU:** pick a rival, and how awake they are.
 - **Two Players:** one keyboard, or a gamepad each.
 - **Practice:** a rival who stands still, and a meter that keeps filling.
@@ -83,7 +84,7 @@ cargo run --package sindri-editor -- ../fighting
 | Where | What |
 | --- | --- |
 | `assets/scripts/` | The game. `roster` (fighters, moves and pillows), `fighter`, `brain` (the computer), `game` (screens and rounds), `camera`, `effects` |
-| `tools/art.py`, `tools/costumes.py` | The models: the family, their third outfits and the pillows |
+| `tools/art.py`, `tools/alma.py`, `tools/costumes.py` | The models: the family, their third outfits and the pillows |
 | `tools/scene.py` | The scene, prefabs, stylesheet and poses, from `ui.py`, `game.weave` and `poses.py` |
 | `tools/ui_art.py`, `tools/audio.py` | The interface pictures; the sounds and songs |
 | `tools/readme_art.py` | The still pictures on this page |

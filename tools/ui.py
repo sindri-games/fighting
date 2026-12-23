@@ -4,7 +4,7 @@
 DISPLAY = "fonts/LilitaOne-Regular.ttf"
 BODY = "fonts/Baloo2-Bold.ttf"
 INK = [0.016, 0.006, 0.055, 1]
-FIGHTERS = ("agnes", "amund", "dad", "teddy", "rex")
+FIGHTERS = ("agnes", "amund", "alma", "dad", "teddy", "rex")
 
 
 class Screens:

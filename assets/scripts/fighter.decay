@@ -54,6 +54,9 @@ script Fighter {
     @export let amund_own: Prefab;
     @export let amund_alt: Prefab;
     @export let amund_fun: Prefab;
+    @export let alma_own: Prefab;
+    @export let alma_alt: Prefab;
+    @export let alma_fun: Prefab;
     @export let dad_own: Prefab;
     @export let dad_alt: Prefab;
     @export let dad_fun: Prefab;
@@ -156,6 +159,7 @@ script Fighter {
         let rigs = match who {
             Who.Agnes => [this.agnes_own, this.agnes_alt, this.agnes_fun],
             Who.Amund => [this.amund_own, this.amund_alt, this.amund_fun],
+            Who.Alma => [this.alma_own, this.alma_alt, this.alma_fun],
             Who.Dad => [this.dad_own, this.dad_alt, this.dad_fun],
             Who.Teddy => [this.teddy_own, this.teddy_alt, this.teddy_fun],
             Who.Rex => [this.rex_own, this.rex_alt, this.rex_fun],
@@ -594,10 +598,13 @@ script Fighter {
     }
 
     var whooshed: bool = false;
+    // Upside down in a cartwheel: nothing low can touch it.
+    var wheeling: bool = false;
 
     fn swing(dt: number, foe: Fighter) {
         let on = grounded();
-        if on && !passing() { vx *= exp(-dt * 9.0); }
+        wheeling = kind == Kind.Special && who == Who.Alma && t >= move.wind && t < move.wind + move.live;
+        if on && !passing() && !wheeling { vx *= exp(-dt * 9.0); }
         if t < move.wind { return; }
         if !whooshed {
             whooshed = true;
@@ -607,6 +614,7 @@ script Fighter {
         }
         let past = t - move.wind;
         if past < move.live {
+            if wheeling { if landed == 0.0 { vx = face * 5.8; } else { vx = face * 2.0; } }
             if passing() {
                 vx = face * 7.2;
                 again -= dt;
@@ -678,6 +686,7 @@ script Fighter {
 
     fn reaches(foe: Fighter) -> bool {
         if foe.safe > 0.0 || foe.out || foe.act == Act.Down || foe.act == Act.Rise || foe.act == Act.Held { return false; }
+        if foe.wheeling && foe.act == Act.Swing && move.level == Level.Low { return false; }
         if foe.act == Act.Flung && foe.taken >= 9.0 { return false; }
         let ahead = (foe.x - x) * face;
         if ahead < -0.3 || ahead > move.reach + foe.body.half { return false; }
@@ -919,6 +928,7 @@ script Fighter {
         ball.transform.position = Vec3(bx, by, LANE);
         ball.transform.rotation = turned(0.0, 0.0, -bx * 180.0);
         if abs(bx) > EDGE + 1.6 { ball_on = false; World.set_active(ball, false); return; }
+        if foe.wheeling && foe.act == Act.Swing { return; }
         if abs(bx - foe.x) < foe.body.half + 0.3 && by < foe.y + foe.tall + 0.25 && by > foe.y - 0.3
             && foe.safe <= 0.0 && !foe.out && foe.act != Act.Down && foe.act != Act.Rise && foe.act != Act.Held {
             let way = sign(bvx);
@@ -991,6 +1001,15 @@ script Fighter {
             Act.Show => { hyped -= dt; target = Pose.Show; if hyped > 0.0 { target = Pose.Win; } rate = 9.0; wants_yaw = -90.0 - (90.0 + facing_yaw()) * -0.45; if trying && hyped <= 0.0 { if side == 1.0 { target = Pose.OfferAcross; } else { target = Pose.Offer; wants_yaw = -90.0 + (90.0 + facing_yaw()) * 0.66; } } }
             Act.Asleep => { target = Pose.Down; rate = 16.0; face_like = 2.0; }
         }
+        // Over she goes, turned to the room, the way she is travelling.
+        var wheel = 0.0;
+        if who == Who.Alma {
+            if act == Act.Swing && kind == Kind.Special {
+                wheel = 360.0 * clamp((t - move.wind) / (move.live + 0.06), 0.0, 1.0);
+                if t < move.wind + move.live + 0.06 { wants_yaw = -90.0; }
+            }
+            if act == Act.Flurry && landed > 0.0 && t < 0.96 { wheel = 360.0 * ((t * 3.125) % 1.0); wants_yaw = -90.0; }
+        }
         look_like(face_like);
 
         var goal = pose_of(target);
@@ -1048,8 +1067,9 @@ script Fighter {
         // Lying down, the hips are as low as a body is thick.
         var hip = body.hip * (1.0 + now[0] / 100.0);
         if now[0] < -60.0 { hip = hip + (0.19 - hip) * clamp((-now[0] - 60.0) / 40.0, 0.0, 1.0); }
+        hip += (1.0 - cos(wheel * 0.0174533)) * 0.19;
         hips.transform.position = Vec3(0.0, hip, 0.0);
-        hips.transform.rotation = turned(0.0, 0.0, now[20] - now[1]);
+        hips.transform.rotation = turned(-wheel * face, 0.0, now[20] - now[1]);
         chest.transform.rotation = turned(0.0, now[3], -now[2]);
         heads[max(0.0, mood)].transform.rotation = turned(0.0, now[5], -now[4]);
         limbs[0].transform.rotation = turned(-now[7], 0.0, now[6]);
@@ -1066,6 +1086,7 @@ script Fighter {
     fn flurry_pose() -> Pose {
         let odd = blows % 2.0 == 1.0;
         if who == Who.Agnes { return Pose.Spin; }
+        if who == Who.Alma { return Pose.Wheel; }
         if who == Who.Dad { if odd { return Pose.SmashBack; } return Pose.SmashHit; }
         if who == Who.Teddy { if odd { return Pose.Arms; } return Pose.Squeeze; }
         if who == Who.Amund {

@@ -223,6 +223,7 @@ def bars():
 
 
 CARDS = {"agnes": ((255, 170, 205), (232, 60, 128)), "dad": ((150, 196, 255), (44, 92, 214)),
+         "alma": ((255, 206, 150), (238, 98, 66)),
          "amund": ((190, 240, 170), (52, 160, 96)),
          "teddy": ((255, 214, 140), (226, 128, 52)), "rex": ((196, 160, 255), (104, 64, 208)),
          "random": ((120, 96, 176), (62, 40, 116))}
@@ -234,7 +235,7 @@ def photograph(capture):
     sys.path.insert(0, str(ROOT / "tools"))
     import scene
     from poses import pose
-    framing = {"agnes": (0.93, 0.92, 0.04), "amund": (1.13, 0.98, 0.04), "dad": (1.96, 0.98, 0.02), "teddy": (1.2, 1.08, 0.04), "rex": (1.42, 1.12, 0.12)}
+    framing = {"agnes": (0.93, 0.92, 0.04), "amund": (1.13, 0.98, 0.04), "alma": (1.32, 1.0, 0.04), "dad": (1.96, 0.98, 0.02), "teddy": (1.2, 1.08, 0.04), "rex": (1.42, 1.12, 0.12)}
     shots = {}
     with tempfile.TemporaryDirectory() as folder:
         folder = pathlib.Path(folder)

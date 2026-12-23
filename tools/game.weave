@@ -115,11 +115,11 @@
     anchor: bottom; y: 132q; width: 620q; height: 130q;
     direction: row; gap: 4q; align-items: center; justify-content: center;
 }
-.card { width: 80q; height: 80q; tint: #b9a8d8; transition: width 110ms ease-out, height 110ms ease-out, tint 110ms ease-out; }
-.card.one, .card.two, .card:hover { width: 96q; height: 96q; tint: #ffffff; }
-.cursor { position: absolute; x: 0q; y: 0q; width: 115q; height: 115q; tint: #ffffff00; }
+.card { width: 70q; height: 70q; tint: #b9a8d8; transition: width 110ms ease-out, height 110ms ease-out, tint 110ms ease-out; }
+.card.one, .card.two, .card:hover { width: 86q; height: 86q; tint: #ffffff; }
+.cursor { position: absolute; x: 0q; y: 0q; width: 103q; height: 103q; tint: #ffffff00; }
 .card.one > .cursor-one, .card.two > .cursor-two { tint: #ffffff; }
-.card.one.two > .cursor-two { width: 126q; height: 126q; }
+.card.one.two > .cursor-two { width: 113q; height: 113q; }
 .select-prompt-box { anchor: bottom; y: 34q; width: 620q; height: 36q; }
 .select-prompt { font-size: 23q; line-height: 30q; height: 32q; }
 

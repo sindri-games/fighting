@@ -57,6 +57,9 @@ script Fighter {
     @export let alma_own: Prefab;
     @export let alma_alt: Prefab;
     @export let alma_fun: Prefab;
+    @export let mom_own: Prefab;
+    @export let mom_alt: Prefab;
+    @export let mom_fun: Prefab;
     @export let dad_own: Prefab;
     @export let dad_alt: Prefab;
     @export let dad_fun: Prefab;
@@ -115,6 +118,9 @@ script Fighter {
     // The ball a dinosaur throws.
     var ball: Entity = null;
     var ball_on: bool = false;
+    // And what a raised voice looks like.
+    var shout: Entity = null;
+    var shout_age: number = 9.0;
     var bx: number = 0.0;
     var by: number = 0.0;
     var bvx: number = 0.0;
@@ -144,6 +150,7 @@ script Fighter {
 
     fn start() {
         ball = World.find("p" + side + "-ball");
+        shout = World.find("p" + side + "-shout");
         now = pose_of(Pose.Stand);
         if side == 1.0 { dress(Who.Agnes, 0.0, 0.0); } else { dress(Who.Dad, 0.0, 0.0); }
     }
@@ -160,6 +167,7 @@ script Fighter {
             Who.Agnes => [this.agnes_own, this.agnes_alt, this.agnes_fun],
             Who.Amund => [this.amund_own, this.amund_alt, this.amund_fun],
             Who.Alma => [this.alma_own, this.alma_alt, this.alma_fun],
+            Who.Mom => [this.mom_own, this.mom_alt, this.mom_fun],
             Who.Dad => [this.dad_own, this.dad_alt, this.dad_fun],
             Who.Teddy => [this.teddy_own, this.teddy_alt, this.teddy_fun],
             Who.Rex => [this.rex_own, this.rex_alt, this.rex_fun],
@@ -209,6 +217,8 @@ script Fighter {
         taken = 0.0;
         ball_on = false;
         World.set_active(ball, false);
+        shout_age = 9.0;
+        World.set_active(shout, false);
         guarding = false;
         want = Kind.Rest;
         whirl = 0.0;
@@ -390,6 +400,7 @@ script Fighter {
         t += dt;
         safe = max(0.0, safe - dt);
         fly_ball(dt, foe);
+        carry_shout(dt);
         if act == Act.Ready && taken > 0.0 { taken = 0.0; taken_damage = 0.0; }
         if act == Act.Ready && grounded() && foe.x != x { face = sign(foe.x - x); }
 
@@ -672,6 +683,12 @@ script Fighter {
             y = 0.001;
             vx = face * 3.7;
         }
+        if who == Who.Mom {
+            shout_age = 0.0;
+            World.set_active(shout, true);
+            // Nobody throws a ball in here.
+            if foe.ball_on { foe.ball_on = false; World.set_active(foe.ball, false); }
+        }
         if who == Who.Rex {
             ball_on = true;
             bx = x + face * 0.6;
@@ -919,6 +936,17 @@ script Fighter {
         return true;
     }
 
+    // The rings grow as they go, and thin out at the end.
+    fn carry_shout(dt: number) {
+        if shout_age > 0.34 { return; }
+        shout_age += dt * Fight.flow;
+        if shout_age > 0.34 { World.set_active(shout, false); return; }
+        let far = shout_age / 0.34;
+        let big = 0.5 + far * 1.1;
+        shout.transform.position = Vec3(x + face * (0.35 + far * 1.35), tall * 0.72, LANE + 0.1);
+        shout.transform.scale = Vec3(face * big * (1.0 - far * far * 0.7), big, 1.0);
+    }
+
     fn fly_ball(dt: number, foe: Fighter) {
         if !ball_on { return; }
         bvy -= 9.0 * dt;
@@ -1087,6 +1115,11 @@ script Fighter {
         let odd = blows % 2.0 == 1.0;
         if who == Who.Agnes { return Pose.Spin; }
         if who == Who.Alma { return Pose.Wheel; }
+        if who == Who.Mom {
+            if blows % 3.0 == 0.0 { return Pose.Shout; }
+            if odd { return Pose.LiftHit; }
+            return Pose.SmashHit;
+        }
         if who == Who.Dad { if odd { return Pose.SmashBack; } return Pose.SmashHit; }
         if who == Who.Teddy { if odd { return Pose.Arms; } return Pose.Squeeze; }
         if who == Who.Amund {

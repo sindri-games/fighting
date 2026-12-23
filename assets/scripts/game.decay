@@ -29,7 +29,7 @@ script Bedtime {
 
     // Choosing: each side's card, and whether it is settled.
     var card1: number = 0.0;
-    var card2: number = 3.0;
+    var card2: number = 4.0;
     // Where each side is: 0 picking somebody, 1 dressing them, 2 ready.
     var stage: List<number> = [0.0, 0.0];
     // Which row it is on while dressing: 0 the outfit, 1 the pillow.

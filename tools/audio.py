@@ -128,6 +128,8 @@ def effects():
     t = secs(0.7)
     growl = voice(t, 150 + 80 * np.sin(np.pi * t / 0.7) + 18 * np.sin(2 * np.pi * 31 * t), 1800, (620, 1500))
     save("rex", np.tanh(1.6 * growl / np.abs(growl).max() + 0.4 * low(hiss(t), 1500)) * np.sin(np.pi * t / 0.7) ** 0.7, 0.8)
+    t = secs(0.6)
+    save("mom", np.tanh(1.5 * voice(t, 262 - 70 * np.maximum(0, t - 0.16) + 5 * np.sin(2 * np.pi * 6 * t), 1500, (620, 1250)) / 3) * rise(t, 0.012) * np.minimum(1, (0.6 - t) * 7), 0.8)
     # The interface.
     t = secs(0.06)
     save("move", bell(t, hz(84), 50) * rise(t, 0.001), 0.4)

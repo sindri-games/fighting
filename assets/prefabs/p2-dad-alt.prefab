@@ -430,7 +430,7 @@
    },
    "components": {
     "sindri.model": {
-     "asset": "models/dad-pillow-alt.glb",
+     "asset": "models/dad-pillow.glb",
      "layer": 0
     }
    }

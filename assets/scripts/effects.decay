@@ -1,0 +1,171 @@
+// Feathers, puffs of dust and the flash where a pillow lands. Everything is
+// placed in the scene beforehand and reused, so a fight never makes anything.
+
+const FEATHERS: number = 44.0;
+const PUFFS: number = 12.0;
+const SPARKS: number = 5.0;
+
+script Effects {
+    var feathers: List<Entity> = [];
+    var fx: List<number> = [];
+    var fy: List<number> = [];
+    var fz: List<number> = [];
+    var vx: List<number> = [];
+    var vy: List<number> = [];
+    var vz: List<number> = [];
+    var age: List<number> = [];
+    var next: number = 0.0;
+
+    var puffs: List<Entity> = [];
+    var puff_age: List<number> = [];
+    var puff_way: List<number> = [];
+    var puff_size: List<number> = [];
+    var next_puff: number = 0.0;
+
+    var sparks: List<Entity> = [];
+    var guards: List<Entity> = [];
+    var spark_age: List<number> = [];
+    var spark_size: List<number> = [];
+    var spark_kind: List<number> = [];
+    var next_spark: number = 0.0;
+
+    var ghosts: List<Entity> = [];
+    var ghost_age: List<number> = [-1.0, -1.0];
+    var next_ghost: number = 0.0;
+
+    on Vanished(x) {
+        let n = next_ghost;
+        next_ghost = 1.0 - next_ghost;
+        ghost_age[n] = 0.0;
+        World.set_active(ghosts[n], true);
+        ghosts[n].transform.position = Vec3(x, 0.2, 0.8);
+    }
+
+    fn start() {
+        ghosts = [World.find("ghost-0"), World.find("ghost-1")];
+        for i in 0..FEATHERS {
+            feathers.push(World.find("feather-" + i));
+            fx.push(0.0); fy.push(0.0); fz.push(0.0);
+            vx.push(0.0); vy.push(0.0); vz.push(0.0);
+            age.push(-1.0);
+        }
+        for i in 0..PUFFS {
+            puffs.push(World.find("puff-" + i));
+            puff_age.push(-1.0);
+            puff_way.push(0.0);
+            puff_size.push(0.0);
+        }
+        for i in 0..SPARKS {
+            sparks.push(World.find("spark-" + i));
+            guards.push(World.find("shield-" + i));
+            spark_age.push(-1.0);
+            spark_size.push(0.0);
+            spark_kind.push(0.0);
+        }
+    }
+
+    on Struck(x, y, weight, result, face) {
+        var many = 3.0 + weight * 13.0;
+        if result == 1.0 { many = 2.0; }
+        if result == 2.0 { many = 0.0; }
+        if result == 3.0 { many = 7.0; }
+        for i in 0..floor(many) {
+            let n = next;
+            next = (next + 1.0) % FEATHERS;
+            if age[n] < 0.0 { World.set_active(feathers[n], true); }
+            fx[n] = x + Random.range(-0.15, 0.15);
+            fy[n] = y + Random.range(-0.2, 0.2);
+            fz[n] = 0.95 + Random.range(-0.2, 0.35);
+            let speed = 1.6 + weight * 3.4;
+            vx[n] = face * Random.range(-0.3, 1.0) * speed;
+            vy[n] = Random.range(0.1, 1.0) * speed;
+            vz[n] = Random.range(-0.5, 0.9) * speed * 0.5;
+            age[n] = 0.0;
+        }
+        if result < 3.0 {
+            let n = next_spark;
+            next_spark = (next_spark + 1.0) % SPARKS;
+            spark_age[n] = 0.0;
+            spark_size[n] = 0.55 + weight * 1.1;
+            if result == 2.0 { spark_size[n] = 1.5; }
+            spark_kind[n] = result;
+            let e = sparks[n];
+            let g = guards[n];
+            World.set_active(e, result == 0.0);
+            World.set_active(g, result > 0.0);
+            let at = Vec3(x, y, 1.55);
+            e.transform.position = at;
+            g.transform.position = at;
+        }
+    }
+
+    on Dust(x, amount) {
+        for i in 0..ceil(amount * 4.0) {
+            let n = next_puff;
+            next_puff = (next_puff + 1.0) % PUFFS;
+            World.set_active(puffs[n], true);
+            puff_age[n] = 0.0;
+            puff_way[n] = Random.range(-1.0, 1.0) * (0.6 + amount);
+            puff_size[n] = 0.12 + amount * 0.13;
+            puffs[n].transform.position = Vec3(x, 0.1, 1.1 + Random.range(-0.2, 0.25));
+        }
+    }
+
+    fn update(frame: number) {
+        if Fight.paused { return; }
+        // Feathers hang in the air when the fight holds its breath.
+        let dt = frame * max(0.12, Fight.flow);
+        let clock = Time.elapsed;
+        for i in 0..FEATHERS {
+            if age[i] < 0.0 { continue; }
+            age[i] += dt;
+            if age[i] > 5.0 { age[i] = -1.0; World.set_active(feathers[i], false); continue; }
+            if fy[i] <= 0.09 && vy[i] <= 0.0 { continue; }
+            let drag = exp(-dt * 3.4);
+            vx[i] = vx[i] * drag + sin(clock * 2.6 + i) * dt * 1.6;
+            vz[i] *= drag;
+            vy[i] = max(-0.75, vy[i] * drag - 2.6 * dt);
+            fx[i] += vx[i] * dt;
+            fy[i] = max(0.085, fy[i] + vy[i] * dt);
+            fz[i] += vz[i] * dt;
+            let e = feathers[i];
+            e.transform.position = Vec3(fx[i], fy[i], fz[i]);
+            if fy[i] <= 0.09 { e.transform.rotation = turned(0.0, i * 47.0, 0.0); }
+            else { e.transform.rotation = turned(sin(clock * 3.0 + i) * 60.0, clock * 90.0 + i * 40.0, sin(clock * 2.2 + i * 2.0) * 50.0); }
+        }
+        for i in 0..2 {
+            if ghost_age[i] < 0.0 { continue; }
+            ghost_age[i] += dt;
+            let k = ghost_age[i] / 0.8;
+            let g = ghosts[i];
+            if k >= 1.0 { ghost_age[i] = -1.0; World.set_active(g, false); continue; }
+            g.transform.position.y = 0.2 + k * 1.5;
+            g.transform.rotation = turned(0.0, sin(k * 12.0) * 22.0, sin(k * 9.0) * 9.0);
+            let s = min(1.0, k * 8.0) * (1.0 - k * k * k) * 1.1;
+            g.transform.scale = Vec3(s, s, s);
+        }
+        for i in 0..PUFFS {
+            if puff_age[i] < 0.0 { continue; }
+            puff_age[i] += dt;
+            let k = puff_age[i] / 0.42;
+            let e = puffs[i];
+            if k >= 1.0 { puff_age[i] = -1.0; World.set_active(e, false); continue; }
+            e.transform.position.x += puff_way[i] * dt * 2.4 * (1.0 - k);
+            e.transform.position.y += dt * 0.5;
+            let s = puff_size[i] * (0.5 + k) * (1.0 - k * k);
+            e.transform.scale = Vec3(s, s, s);
+        }
+        for i in 0..SPARKS {
+            if spark_age[i] < 0.0 { continue; }
+            // The flash is the one thing that moves while time stands still.
+            spark_age[i] += frame;
+            let k = spark_age[i] / 0.2;
+            var e = sparks[i];
+            if spark_kind[i] > 0.0 { e = guards[i]; }
+            if k >= 1.0 { spark_age[i] = -1.0; World.set_active(e, false); continue; }
+            let s = spark_size[i] * (1.0 - (1.0 - min(1.0, k * 3.0)) * 0.6) * (1.0 - max(0.0, k - 0.45) * 1.7);
+            e.transform.scale = Vec3(s, s, s);
+            e.transform.rotation = turned(0.0, 0.0, i * 37.0 + k * 30.0);
+        }
+    }
+}

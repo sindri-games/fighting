@@ -1,0 +1,1043 @@
+// One side of the fight: reads its orders, moves, swings, gets hit, and
+// stands its model in a pose every frame. The computer gives orders through
+// the same fields a person's keys do.
+
+state Fight {
+    // Time runs at this rate: 0 on impact, slow at a knockout, 1 otherwise.
+    var flow: number = 1.0;
+    var freeze: number = 0.0;
+    var slow: number = 0.0;
+    // Whether fighters obey: not before FIGHT!, nor after the last blow.
+    var live: bool = false;
+    var practice: bool = false;
+    var paused: bool = false;
+    // Whose big moment the camera is on, 1 or 2, else 0.
+    var star: number = 0.0;
+    var x1: number = -1.6;
+    var x2: number = 1.6;
+    var y1: number = 0.0;
+    var y2: number = 0.0;
+}
+
+// A pillow landed: where, how hard, and what came of it (0 hit, 1 blocked,
+// 2 a perfect guard, 3 the floor or a wall).
+event Struck(x: number, y: number, weight: number, result: number, face: number);
+event Dust(x: number, amount: number);
+event Vanished(x: number);
+event KnockedOut(side: number);
+event SuperStarted(side: number);
+
+enum Act { Ready, Swing, Hurt, Guard, Flung, Down, Rise, Dash, Held, Hug, Flurry, Cheer, Show, Asleep }
+enum Driver { Nobody, Solo, One, Two, Cpu }
+
+const EDGE: number = 4.1;
+const LANE: number = 0.95;
+const GRAVITY: number = 18.0;
+const BUFFER: number = 0.16;
+const PERFECT: number = 0.12;
+const FULL: number = 100.0;
+
+shared fn turned(rx: number, ry: number, rz: number) -> Quat {
+    let h = PI / 360.0;
+    let sx = sin(rx * h); let cx = cos(rx * h);
+    let sy = sin(ry * h); let cy = cos(ry * h);
+    let sz = sin(rz * h); let cz = cos(rz * h);
+    return Quat(x: sx * cy * cz - cx * sy * sz, y: cx * sy * cz + sx * cy * sz,
+        z: cx * cy * sz - sx * sy * cz, w: cx * cy * cz + sx * sy * sz);
+}
+
+script Fighter {
+    @export let side: number = 1.0;
+
+    var driver = Driver.Nobody;
+    var who = Who.Agnes;
+    var body: Body = Body(hp: 100.0, walk: 3.0, jump: 7.0, power: 1.0, slow: 1.0, arm: 0.0, half: 0.3, tall: 1.5, hip: 0.5);
+
+    // Orders.
+    var stick: number = 0.0;
+    var low: bool = false;
+    var jump_age: number = 9.0;
+    var want = Kind.Rest;
+    var want_age: number = 9.0;
+    var dash: number = 0.0;
+    var tap_way: number = 0.0;
+    var tap_age: number = 9.0;
+    var stick_was: number = 0.0;
+
+    // Where it is and what it is doing.
+    var x: number = 0.0;
+    var y: number = 0.0;
+    var vx: number = 0.0;
+    var vy: number = 0.0;
+    var face: number = 1.0;
+    var act = Act.Ready;
+    var t: number = 0.0;
+    var span: number = 0.0;
+    var kind = Kind.Rest;
+    var move: Move = Move(wind: 0.0, live: 0.0, rest: 0.0, damage: 0.0, reach: 0.0, low: 0.0, high: 0.0, level: Level.Mid,
+        push: 0.0, loft: 0.0, stun: 0.0, back: Pose.Stand, hit: Pose.Stand, step: 0.0, weight: 0.0);
+    // 0 nothing yet, 1 it hit, 2 it was blocked.
+    var landed: number = 0.0;
+    var again: number = 0.0;
+    var blows: number = 0.0;
+    var hp: number = 100.0;
+    var giggle: number = 0.0;
+    var safe: number = 0.0;
+    var tall: number = 1.5;
+    var guarding: bool = false;
+    var guard_age: number = 9.0;
+    // Hits in a row this one has just taken, and what they cost.
+    var taken: number = 0.0;
+    var taken_damage: number = 0.0;
+    var bounced: bool = false;
+    var out: bool = false;
+    var hop_step: number = 0.0;
+
+    // The ball a dinosaur throws.
+    var ball: Entity = null;
+    var ball_on: bool = false;
+    var bx: number = 0.0;
+    var by: number = 0.0;
+    var bvx: number = 0.0;
+    var bvy: number = 0.0;
+
+    // The model: its joints, and the pose they are in.
+    var rig: Entity = null;
+    var hips: Entity = null;
+    var chest: Entity = null;
+    var heads: List<Entity> = [];
+    var limbs: List<Entity> = [];
+    var pillow: Entity = null;
+    var mood: number = 0.0;
+    var now: List<number> = [];
+    var yaw: number = -28.0;
+    var stride: number = 0.0;
+    var squash: number = 0.0;
+    var whirl: number = 0.0;
+    var clock: number = 0.0;
+    var hurt_pose = Pose.Hurt;
+
+    fn start() {
+        ball = World.find("p" + side + "-ball");
+        now = pose_of(Pose.Stand);
+        if side == 1.0 { dress(Who.Agnes, false); } else { dress(Who.Dad, false); }
+    }
+
+    fn rival() -> Entity {
+        if side == 1.0 { return World.find("p2"); }
+        return World.find("p1");
+    }
+
+    // --- Being somebody -----------------------------------------------------
+
+    fn dress(someone: Who, second: bool) {
+        who = someone;
+        body = body_of(someone);
+        tall = body.tall;
+        if rig != null { World.set_active(rig, false); }
+        var name = "p" + side + "-" + slug_of(someone);
+        if second { name = name + "-alt"; }
+        rig = World.find(name);
+        World.set_active(rig, true);
+        hips = World.find(name + "-hips");
+        chest = World.find(name + "-body");
+        pillow = World.find(name + "-pillow");
+        heads = [World.find(name + "-head"), World.find(name + "-head-hurt"), World.find(name + "-head-sleep")];
+        limbs = [];
+        for part in ["arm-r", "hand-r", "arm-l", "hand-l", "thigh-r", "foot-r", "thigh-l", "foot-l"] {
+            limbs.push(World.find(name + "-" + part));
+        }
+        mood = -1.0;
+        look_like(0.0);
+    }
+
+    // Back to its mark for a round.
+    fn begin(at: number, health: bool) {
+        x = at;
+        y = 0.0;
+        vx = 0.0;
+        vy = 0.0;
+        if at < 0.0 { face = 1.0; } else { face = -1.0; }
+        if health { hp = body.hp; }
+        out = false;
+        safe = 0.0;
+        taken = 0.0;
+        ball_on = false;
+        World.set_active(ball, false);
+        guarding = false;
+        want = Kind.Rest;
+        whirl = 0.0;
+        go(Act.Ready);
+        yaw = facing_yaw();
+    }
+
+    fn drive(by: Driver) {
+        driver = by;
+        stick = 0.0;
+        low = false;
+        want = Kind.Rest;
+        dash = 0.0;
+        jump_age = 9.0;
+    }
+
+    // Out of sight, though still here: a script switched off forgets itself.
+    fn hide(on: bool) { World.set_active(rig, !on); }
+
+    fn cheer() { if !out { go(Act.Cheer); vx = 0.0; } }
+    fn show() {
+        go(Act.Show);
+        if side == 1.0 { face = 1.0; } else { face = -1.0; }
+        yaw = facing_yaw();
+        squash = -0.25;
+        clock = 0.0;
+    }
+    // Picked: a hop for joy.
+    fn ready_up() { squash = 0.35; hyped = 1.2; }
+    var hyped: number = 0.0;
+    fn sleepy() { go(Act.Asleep); vx = 0.0; }
+
+    fn go(next: Act) {
+        act = next;
+        t = 0.0;
+        if next != Act.Swing && next != Act.Flurry { kind = Kind.Rest; }
+    }
+
+    // --- Orders -------------------------------------------------------------
+
+    fn ask(what: Kind) {
+        want = what;
+        want_age = 0.0;
+    }
+
+    fn key(name: String) -> bool { return Input.Keyboard.just_pressed(name); }
+    fn held(name: String) -> bool { return Input.Keyboard.is_down(name); }
+    fn button(name: String) -> bool {
+        let e = World.find(name);
+        return e != null && World.is_active(e) && Ui.is_held(e);
+    }
+
+    fn listen(dt: number) {
+        if driver == Driver.Nobody || driver == Driver.Cpu { return; }
+        var across = 0.0;
+        var down = false;
+        var up = false;
+        let wasd = driver != Driver.Two;
+        let arrows = driver != Driver.One;
+        if wasd {
+            across += Input.Keyboard.axis("A", "D");
+            down = held("S");
+            up = key("W");
+        }
+        if arrows {
+            across += Input.Keyboard.axis("ArrowLeft", "ArrowRight");
+            down = down || held("ArrowDown");
+            up = up || key("ArrowUp");
+        }
+        if driver == Driver.One {
+            if key("F") { ask(Kind.Light); }
+            if key("G") { ask(Kind.Smash); }
+            if key("H") { ask(Kind.Special); }
+            if key("T") { ask(Kind.Super); }
+        } else {
+            if key("J") { ask(Kind.Light); }
+            if key("K") { ask(Kind.Smash); }
+            if key("L") { ask(Kind.Special); }
+            if key("I") { ask(Kind.Super); }
+        }
+        if driver == Driver.Solo && key("Space") { up = true; }
+        // A lone player may pick up any pad; two take one each.
+        var pad = 0.0;
+        if driver != Driver.Solo { pad = side; }
+        if pad == 0.0 || Gamepad.is_connected(pad) {
+            let gx = Gamepad.axis(pad, "left_x");
+            let gy = Gamepad.axis(pad, "left_y");
+            if abs(gx) > 0.4 { across += sign(gx); }
+            if gy > 0.55 { down = true; }
+            if Gamepad.is_down(pad, "dpad_left") { across -= 1.0; }
+            if Gamepad.is_down(pad, "dpad_right") { across += 1.0; }
+            if Gamepad.is_down(pad, "dpad_down") { down = true; }
+            if Gamepad.just_pressed(pad, "dpad_up") || Gamepad.just_pressed(pad, "south") { up = true; }
+            if Gamepad.just_pressed(pad, "west") { ask(Kind.Light); }
+            if Gamepad.just_pressed(pad, "north") { ask(Kind.Smash); }
+            if Gamepad.just_pressed(pad, "east") { ask(Kind.Special); }
+            if Gamepad.just_pressed(pad, "right_bumper") || Gamepad.just_pressed(pad, "right_trigger") { ask(Kind.Super); }
+        }
+        if driver == Driver.Solo && Stick.held {
+            if abs(Stick.x) > 0.35 { across += sign(Stick.x); }
+            if Stick.y > 0.6 { down = true; }
+            if Stick.y < -0.62 && !stick_up { up = true; }
+            stick_up = Stick.y < -0.5;
+        } else { stick_up = false; }
+        if driver == Driver.Solo {
+            for i in 0..5 { touch(i); }
+            if touched_jump { up = true; touched_jump = false; }
+        }
+        stick = clamp(across, -1.0, 1.0);
+        low = down;
+        if up { jump_age = 0.0; }
+        // The same way twice, quickly, is a dash.
+        tap_age += dt;
+        if stick != stick_was && stick != 0.0 {
+            if tap_way == stick && tap_age < 0.26 { dash = stick; tap_age = 9.0; } else { tap_age = 0.0; }
+            tap_way = stick;
+        }
+        stick_was = stick;
+    }
+
+    var stick_up: bool = false;
+    var touched_jump: bool = false;
+    var fingers: List<bool> = [false, false, false, false, false];
+
+    // The buttons on a touch screen act as they go down, not on letting go.
+    fn touch(i: number) {
+        let on = button("touch-" + i);
+        if on && !fingers[i] {
+            if i == 0.0 { ask(Kind.Light); }
+            if i == 1.0 { ask(Kind.Smash); }
+            if i == 2.0 { ask(Kind.Special); }
+            if i == 3.0 { ask(Kind.Super); }
+            if i == 4.0 { touched_jump = true; }
+        }
+        fingers[i] = on;
+    }
+
+    // --- Every frame --------------------------------------------------------
+
+    var awake: bool = false;
+
+    fn update(dt: number) {
+        // The other side has not woken up yet on the very first frame.
+        if !awake { awake = true; return; }
+        if Fight.paused { return; }
+        listen(dt);
+        want_age += dt;
+        jump_age += dt;
+        let foe = Fighter.on(rival());
+        if foe != null {
+            var step = dt * Fight.flow;
+            if act == Act.Flurry && t < 0.0 { step = dt; }
+            if step > 0.0 { live(step, foe); }
+        }
+        if side == 1.0 { Fight.x1 = x; Fight.y1 = y; } else { Fight.x2 = x; Fight.y2 = y; }
+        if act == Act.Show {
+            this.transform.position = Vec3(STAGE_X + face * -STAND, 0.0, 0.0);
+        } else {
+            this.transform.position = Vec3(x + shiver(), y, LANE + sway());
+        }
+        animate(dt);
+    }
+
+    fn shiver() -> number {
+        if Fight.flow == 0.0 && (act == Act.Hurt || act == Act.Flung || act == Act.Held) {
+            return sin(clock * 90.0) * 0.035;
+        }
+        return 0.0;
+    }
+
+    // Stand a hair apart in depth, so two bodies never fight over a pixel.
+    fn sway() -> number { if side == 1.0 { return 0.06; } return -0.06; }
+
+    fn grounded() -> bool { return y <= 0.0 && vy <= 0.0; }
+
+    fn live(dt: number, foe: Fighter) {
+        t += dt;
+        safe = max(0.0, safe - dt);
+        fly_ball(dt, foe);
+        if act == Act.Ready && taken > 0.0 { taken = 0.0; taken_damage = 0.0; }
+        if act == Act.Ready && grounded() && foe.x != x { face = sign(foe.x - x); }
+
+        // Holding away from a foe is guarding.
+        let could = Fight.live && grounded() && (act == Act.Ready || act == Act.Guard);
+        let away = stick != 0.0 && stick == -face;
+        if could && away {
+            if !guarding { guard_age = 0.0; }
+            guarding = true;
+            guard_age += dt;
+        } else {
+            guarding = could && act == Act.Guard;
+        }
+
+        match act {
+            Act.Ready => { ready(dt, foe); }
+            Act.Dash => { dashing(foe); }
+            Act.Swing => { swing(dt, foe); }
+            Act.Flurry => { flurry(dt, foe); }
+            Act.Hug => { hug(foe); }
+            Act.Hurt | Act.Guard => {
+                vx *= exp(-dt * 7.0);
+                if t >= span { go(Act.Ready); }
+            }
+            Act.Flung => { flung(); }
+            Act.Down => {
+                vx *= exp(-dt * 9.0);
+                if t > 0.55 && !out { go(Act.Rise); safe = 0.5; }
+            }
+            Act.Rise => { if t > 0.26 { go(Act.Ready); } }
+            Act.Held => { vx = 0.0; if t > 1.6 { go(Act.Ready); } }
+            Act.Cheer | Act.Show | Act.Asleep => { vx *= exp(-dt * 8.0); }
+        }
+
+        // Up, down and across.
+        if act != Act.Held {
+            if y > 0.0 || vy > 0.0 {
+                var pull = GRAVITY;
+                if act == Act.Flung { pull = 15.0 + taken * 1.1; }
+                vy -= pull * dt;
+                y += vy * dt;
+                if y <= 0.0 { touch_down(); }
+            }
+            x += vx * dt;
+        }
+        stand_apart(foe);
+        if x < -EDGE || x > EDGE {
+            if act == Act.Flung && abs(vx) > 3.4 && !bounced {
+                bounced = true;
+                Struck.emit(sign(x) * EDGE, y + 0.6, 0.6, 3.0, -sign(x));
+                Audio.play("audio/thump.wav", 0.6);
+                vy = max(vy, 3.2);
+                vx = -vx * 0.45;
+            }
+            x = clamp(x, -EDGE, EDGE);
+        }
+        tall = body.tall;
+        if act == Act.Ready && low && grounded() || kind == Kind.Poke || guarding && low { tall = body.tall * 0.64; }
+        if act == Act.Down || act == Act.Asleep { tall = 0.3; }
+    }
+
+    fn touch_down() {
+        y = 0.0;
+        if act == Act.Flung {
+            if vy < -5.0 && !hopped {
+                hopped = true;
+                vy = -vy * 0.32;
+                squash = 0.3;
+                Dust.emit(x, 0.8);
+                Audio.play("audio/thump.wav", 0.7);
+                return;
+            }
+            vy = 0.0;
+            go(Act.Down);
+            Dust.emit(x, 0.6);
+            Audio.play("audio/thump.wav", 0.4);
+            return;
+        }
+        vy = 0.0;
+        squash = 0.22;
+        Dust.emit(x, 0.35);
+        if act == Act.Swing && kind == Kind.Special && who == Who.Dad {
+            Audio.play("audio/flop.wav", 0.9);
+            Dust.emit(x, 1.4);
+            Struck.emit(x, 0.15, 1.0, 3.0, face);
+            vx = 0.0;
+            // The floor carries what the belly missed.
+            move.reach = 1.35;
+            slammed = true;
+            t = move.wind + move.live - 0.06;
+        } else if act == Act.Swing && (kind == Kind.Air || kind == Kind.Dive) {
+            Audio.play("audio/land.wav", 0.4);
+            go(Act.Ready);
+        } else {
+            Audio.play("audio/land.wav", 0.4);
+        }
+    }
+
+    var hopped: bool = false;
+    var slammed: bool = false;
+
+    fn stand_apart(foe: Fighter) {
+        if act == Act.Held || foe.act == Act.Held || act == Act.Down || foe.act == Act.Down { return; }
+        if act == Act.Asleep || foe.act == Act.Asleep { return; }
+        if passing() || foe.kind == Kind.Special && foe.who == Who.Agnes { return; }
+        let room = body.half + foe.body.half;
+        let gap = x - foe.x;
+        if abs(gap) < room && y < foe.y + foe.tall * 0.8 && foe.y < y + tall * 0.8 {
+            var way = sign(gap);
+            if way == 0.0 { way = -face; }
+            // Against a wall there is only one way to give.
+            if abs(foe.x) >= EDGE - 0.01 { x = foe.x - sign(foe.x) * room; } else { x += way * (room - abs(gap)) * 0.5; }
+        }
+    }
+
+    fn passing() -> bool { return kind == Kind.Special && who == Who.Agnes; }
+
+    // --- On its feet, or in the air -----------------------------------------
+
+    fn ready(dt: number, foe: Fighter) {
+        if !Fight.live || out {
+            if grounded() { vx *= exp(-dt * 12.0); }
+            return;
+        }
+        if grounded() {
+            if dash != 0.0 { hurry(); return; }
+            if low { vx = 0.0; } else {
+                var pace = body.walk;
+                if stick == -face { pace *= 0.72; }
+                vx += (stick * pace - vx) * (1.0 - exp(-dt * 22.0));
+            }
+            if jump_age < BUFFER { leap(); return; }
+        }
+        dash = 0.0;
+        if want_age < BUFFER { answer(); }
+    }
+
+    fn leap() {
+        jump_age = 9.0;
+        vy = body.jump;
+        vx = stick * 3.5;
+        squash = -0.22;
+        go(Act.Ready);
+        y = 0.001;
+        Audio.play("audio/jump.wav", 0.45);
+        Dust.emit(x, 0.3);
+    }
+
+    fn hurry() {
+        go(Act.Dash);
+        vx = dash * 7.4;
+        if dash != face { safe = 0.16; vx = dash * 6.6; }
+        hop_step = dash;
+        dash = 0.0;
+        Dust.emit(x, 0.45);
+        Audio.play("audio/dash.wav", 0.5);
+    }
+
+    fn dashing(foe: Fighter) {
+        vx *= 0.965;
+        if t > 0.07 && Fight.live && hop_step == face && want_age < BUFFER { answer(); return; }
+        if t > 0.24 { vx *= 0.4; go(Act.Ready); }
+    }
+
+    // Turns what was asked for into the move that fits where it is.
+    fn answer() {
+        let asked = want;
+        if asked == Kind.Super {
+            if giggle >= FULL && grounded() { want = Kind.Rest; want_age = 9.0; launch_super(); return; }
+            Audio.play("audio/no.wav", 0.3);
+            want_age = 9.0;
+            return;
+        }
+        if asked == Kind.Special {
+            if !grounded() || who == Who.Rex && ball_on { return; }
+            attack(Kind.Special);
+            return;
+        }
+        if !grounded() {
+            if asked == Kind.Light { attack(Kind.Air); } else { attack(Kind.Dive); }
+        } else if low {
+            if asked == Kind.Light { attack(Kind.Poke); } else { attack(Kind.Lift); }
+        } else {
+            attack(asked);
+        }
+    }
+
+    fn attack(what: Kind) {
+        want = Kind.Rest;
+        want_age = 9.0;
+        act = Act.Swing;
+        t = 0.0;
+        kind = what;
+        move = move_of(what, who);
+        landed = 0.0;
+        blows = 0.0;
+        again = 0.0;
+        slammed = false;
+        whooshed = false;
+        if grounded() && what != Kind.Special { vx = 0.0; }
+        if what == Kind.Special {
+            if who == Who.Amund { safe = 0.34; }
+            Audio.play("audio/" + slug_of(who) + ".wav", 0.8);
+            vx = 0.0;
+        }
+    }
+
+    var whooshed: bool = false;
+
+    fn swing(dt: number, foe: Fighter) {
+        let on = grounded();
+        if on && !passing() { vx *= exp(-dt * 9.0); }
+        if t < move.wind { return; }
+        if !whooshed {
+            whooshed = true;
+            if on { vx += face * move.step; }
+            if move.weight > 0.5 { Audio.play("audio/whoosh-heavy.wav", 0.6); } else { Audio.play("audio/whoosh.wav", 0.5); }
+            if kind == Kind.Special { let_loose(foe); }
+        }
+        let past = t - move.wind;
+        if past < move.live {
+            if passing() {
+                vx = face * 7.2;
+                again -= dt;
+                if again <= 0.0 && blows < 3.0 && try_hit(foe) { again = 0.13; blows += 1.0; }
+            } else if landed == 0.0 && move.reach > 0.0 {
+                // A flop only counts on the way down.
+                if !(who == Who.Dad && kind == Kind.Special && vy > 0.5) { try_hit(foe); }
+            }
+            return;
+        }
+        if passing() { vx *= exp(-dt * 10.0); }
+        if !on && kind == Kind.Special { return; }
+        // What follows a blow that landed.
+        if landed > 0.0 && Fight.live {
+            if want_age < BUFFER + 0.08 && follow() { return; }
+            if kind == Kind.Lift && landed == 1.0 && jump_age < BUFFER + 0.1 { stick = face; leap(); return; }
+        }
+        if past > move.live + move.rest { go(Act.Ready); }
+    }
+
+    fn follow() -> bool {
+        if kind == Kind.Special { return false; }
+        if want == Kind.Super && giggle >= FULL && on_floor() { answer(); return true; }
+        if want == Kind.Special && on_floor() && !(who == Who.Rex && ball_on) { attack(Kind.Special); return true; }
+        if kind == Kind.Light && want == Kind.Light { attack(Kind.Slap); return true; }
+        if kind == Kind.Slap && want == Kind.Light { attack(Kind.Smash); return true; }
+        if (kind == Kind.Light || kind == Kind.Slap) && want == Kind.Smash {
+            if low { attack(Kind.Lift); } else { attack(Kind.Smash); }
+            return true;
+        }
+        if kind == Kind.Poke && want == Kind.Light { attack(Kind.Light); return true; }
+        if kind == Kind.Poke && want == Kind.Smash { attack(Kind.Lift); return true; }
+        if kind == Kind.Air && want == Kind.Smash && !on_floor() { attack(Kind.Dive); return true; }
+        return false;
+    }
+
+    fn on_floor() -> bool { return y <= 0.0; }
+
+    fn let_loose(foe: Fighter) {
+        if who == Who.Amund {
+            Vanished.emit(x);
+            // Round the back, if there is room there and somebody to go round.
+            let behind = foe.x + face * (body.half + foe.body.half + 0.3);
+            if abs(foe.x - x) < 3.6 && (foe.x - x) * face > 0.0 && abs(behind) < EDGE {
+                x = behind;
+                face = -face;
+                yaw = facing_yaw();
+                vx = face * move.step;
+            }
+            squash = -0.4;
+            Dust.emit(x, 0.8);
+        }
+        if who == Who.Dad {
+            vy = 6.4;
+            y = 0.001;
+            vx = face * 3.7;
+        }
+        if who == Who.Rex {
+            ball_on = true;
+            bx = x + face * 0.6;
+            by = 1.15;
+            bvx = face * 5.4;
+            bvy = 1.4;
+            World.set_active(ball, true);
+        }
+    }
+
+    // --- Landing one --------------------------------------------------------
+
+    fn reaches(foe: Fighter) -> bool {
+        if foe.safe > 0.0 || foe.out || foe.act == Act.Down || foe.act == Act.Rise || foe.act == Act.Held { return false; }
+        if foe.act == Act.Flung && foe.taken >= 9.0 { return false; }
+        let ahead = (foe.x - x) * face;
+        if ahead < -0.3 || ahead > move.reach + foe.body.half { return false; }
+        if y + move.low > foe.y + foe.tall || y + move.high < foe.y { return false; }
+        if move.level == Level.Grab && (foe.y > 0.25 || foe.act == Act.Hurt || foe.act == Act.Flung) { return false; }
+        return true;
+    }
+
+    fn stopped_by(foe: Fighter) -> bool {
+        if !foe.guarding || move.level == Level.Grab { return false; }
+        if move.level == Level.Low { return foe.low; }
+        if move.level == Level.Over { return !foe.low; }
+        return true;
+    }
+
+    fn try_hit(foe: Fighter) -> bool {
+        if !reaches(foe) { return false; }
+        let at_x = foe.x - face * foe.body.half * 0.6;
+        let at_y = clamp(y + (move.low + move.high) * 0.5, foe.y + 0.25, foe.y + max(0.35, foe.tall - 0.25));
+        if stopped_by(foe) {
+            landed = 2.0;
+            let perfect = foe.guard_age < PERFECT;
+            foe.guarded(move.damage * 0.12, face * (move.push * 0.7 + 1.0), 0.14 + move.weight * 0.16, perfect);
+            if perfect {
+                Struck.emit(at_x, at_y, 0.5, 2.0, face);
+                Fight.freeze = 0.16;
+                Audio.play("audio/perfect.wav", 0.8);
+                // Off balance: this is the opening a good guard earns.
+                t = move.wind + move.live;
+                move.rest += 0.34;
+                landed = 0.0 - 1.0;
+                vx = -face * 3.0;
+            } else {
+                Struck.emit(at_x, at_y, move.weight * 0.5, 1.0, face);
+                Fight.freeze = 0.05;
+                Audio.play("audio/block.wav", 0.6);
+                vx -= face * move.push * 0.35;
+                giggle = min(FULL, giggle + move.damage * 0.35);
+            }
+            return true;
+        }
+        landed = 1.0;
+        if move.level == Level.Grab {
+            foe.grabbed(x + face * (body.half + foe.body.half + 0.02));
+            go(Act.Hug);
+            vx = 0.0;
+            blows = 0.0;
+            Audio.play("audio/squeak.wav", 0.8);
+            return true;
+        }
+        hit(foe, move.damage, move.push, move.loft, move.stun, move.weight, at_x, at_y);
+        return true;
+    }
+
+    fn hit(foe: Fighter, damage: number, push: number, loft: number, stun: number, weight: number, at_x: number, at_y: number) {
+        // Long strings of hits are worth less and less.
+        var worth = damage;
+        for i in 0..foe.taken { worth *= 0.88; }
+        worth = max(1.0, worth);
+        // Catching somebody mid-swing hurts more.
+        var caught = foe.act == Act.Swing && foe.t < foe.move.wind + foe.move.live;
+        if caught { worth *= 1.25; }
+        var up = loft;
+        if foe.y > 0.05 && up < 3.4 { up = 3.4; }
+        foe.struck(worth, face * push, up, stun, weight);
+        giggle = min(FULL, giggle + damage * 1.0);
+        Fight.freeze = 0.055 + weight * 0.085;
+        if caught { Fight.freeze += 0.04; }
+        Struck.emit(at_x, at_y, weight, 0.0, face);
+        if weight > 0.5 { Audio.play("audio/hit-heavy.wav", 0.8); } else { Audio.play("audio/hit.wav", 0.7); }
+    }
+
+    // --- Taking one (messages from the other side) --------------------------
+
+    fn struck(damage: number, push: number, loft: number, stun: number, weight: number) {
+        if out { return; }
+        hp -= damage;
+        taken += 1.0;
+        taken_damage += damage;
+        giggle = min(FULL, giggle + damage * 0.7);
+        guarding = false;
+        squash = 0.12 + weight * 0.2;
+        if Fight.practice && hp < 1.0 { hp = 1.0; }
+        if hp <= 0.0 {
+            hp = 0.0;
+            out = true;
+            ball_on = false;
+            World.set_active(ball, false);
+            KnockedOut.emit(side);
+        }
+        face = -sign(push);
+        if loft > 0.0 || out {
+            go(Act.Flung);
+            hopped = false;
+            bounced = false;
+            vx = push;
+            vy = loft;
+            if out { vx = push * 1.25; vy = max(loft, 5.4); }
+            y = max(y, 0.01);
+        } else {
+            go(Act.Hurt);
+            span = stun;
+            vx = push;
+            if low { hurt_pose = Pose.Gut; }
+            else if hurt_pose == Pose.Hurt { hurt_pose = Pose.Reel; }
+            else if hurt_pose == Pose.Reel { hurt_pose = Pose.Gut; }
+            else { hurt_pose = Pose.Hurt; }
+        }
+    }
+
+    fn guarded(chip: number, push: number, stun: number, perfect: bool) {
+        if out { return; }
+        if perfect {
+            giggle = min(FULL, giggle + 14.0);
+            go(Act.Ready);
+            return;
+        }
+        // A guard never loses a round by itself.
+        hp = max(1.0, hp - chip);
+        go(Act.Guard);
+        span = stun;
+        vx = push;
+        guard_age = 1.0;
+        squash = 0.08;
+    }
+
+    fn grabbed(at: number) {
+        if out { return; }
+        go(Act.Held);
+        x = clamp(at, -EDGE, EDGE);
+        y = 0.12;
+        vx = 0.0;
+        vy = 0.0;
+        guarding = false;
+    }
+
+    // --- The big ones -------------------------------------------------------
+
+    fn hug(foe: Fighter) {
+        vx = 0.0;
+        if foe.act != Act.Held { go(Act.Ready); return; }
+        if t > 0.16 + blows * 0.2 && blows < 3.0 {
+            blows += 1.0;
+            foe.hp = max(1.0, foe.hp - move.damage);
+            foe.squash = 0.35;
+            hp = min(body.hp, hp + 3.0);
+            giggle = min(FULL, giggle + 4.0);
+            foe.taken += 1.0;
+            foe.taken_damage += move.damage;
+            Audio.play("audio/squeak.wav", 0.5);
+            Struck.emit(foe.x, foe.y + foe.tall * 0.5, 0.2, 0.0, face);
+        }
+        if t > 0.82 {
+            kind = Kind.Special;
+            hit(foe, 4.0, move.push, move.loft, 0.6, 0.7, foe.x, foe.y + foe.tall * 0.5);
+            attack(Kind.Rest);
+            t = move.wind + move.live;
+            landed = 0.0;
+        }
+    }
+
+    // Below zero the world has stopped to watch; then a run at the foe, and
+    // if that lands, everything at once.
+    fn launch_super() {
+        giggle = 0.0;
+        attack(Kind.Super);
+        act = Act.Flurry;
+        t = -0.85;
+        vx = 0.0;
+        safe = 0.5;
+        Fight.star = side;
+        Fight.freeze = 0.85;
+        SuperStarted.emit(side);
+        Audio.play("audio/super.wav", 0.9);
+    }
+
+    fn flurry(dt: number, foe: Fighter) {
+        if t < 0.0 { return; }
+        if Fight.star == side { Fight.star = 0.0; }
+        if landed == 0.0 {
+            vx = face * 10.5;
+            if try_hit_super(foe) { return; }
+            if t > move.live {
+                vx *= 0.3;
+                act = Act.Swing;
+                kind = Kind.Super;
+                t = move.wind + move.live;
+            }
+            return;
+        }
+        vx = 0.0;
+        if t > 0.1 * blows && blows < 9.0 {
+            blows += 1.0;
+            foe.hp = max(1.0, foe.hp - move.damage * 0.72);
+            foe.t = 0.0;
+            foe.taken += 1.0;
+            foe.taken_damage += move.damage * 0.72;
+            foe.squash = 0.22;
+            if foe.hurt_pose == Pose.Hurt { foe.hurt_pose = Pose.Gut; } else { foe.hurt_pose = Pose.Hurt; }
+            Struck.emit(foe.x - face * 0.15, foe.y + foe.tall * Random.range(0.35, 0.85), 0.35, 0.0, face);
+            Audio.play("audio/hit.wav", 0.55);
+        }
+        if t > 1.12 && blows < 20.0 {
+            blows = 20.0;
+            foe.act = Act.Hurt;
+            foe.taken = 2.0;
+            hit(foe, 11.0 * body.power, 7.4, 6.2, 0.8, 1.0, foe.x, foe.y + foe.tall * 0.6);
+            foe.taken += 8.0;
+            Fight.freeze = 0.2;
+        }
+        if t > 1.55 { go(Act.Ready); }
+    }
+
+    fn try_hit_super(foe: Fighter) -> bool {
+        if !reaches(foe) { return false; }
+        if stopped_by(foe) {
+            foe.guarded(7.0, face * 6.0, 0.4, false);
+            Struck.emit(foe.x, foe.y + foe.tall * 0.6, 0.8, 1.0, face);
+            Audio.play("audio/block.wav", 0.8);
+            act = Act.Swing;
+            t = move.wind + move.live;
+            landed = -1.0;
+            vx = -face * 2.0;
+            return true;
+        }
+        landed = 1.0;
+        t = 0.0;
+        blows = 0.0;
+        foe.grabbed(x + face * (body.half + foe.body.half + 0.25));
+        return true;
+    }
+
+    fn fly_ball(dt: number, foe: Fighter) {
+        if !ball_on { return; }
+        bvy -= 9.0 * dt;
+        bx += bvx * dt;
+        by += bvy * dt;
+        if by < 0.31 { by = 0.31; bvy = 2.9; Audio.play("audio/boing.wav", 0.35); Dust.emit(bx, 0.2); }
+        ball.transform.position = Vec3(bx, by, LANE);
+        ball.transform.rotation = turned(0.0, 0.0, -bx * 180.0);
+        if abs(bx) > EDGE + 1.6 { ball_on = false; World.set_active(ball, false); return; }
+        if abs(bx - foe.x) < foe.body.half + 0.3 && by < foe.y + foe.tall + 0.25 && by > foe.y - 0.3
+            && foe.safe <= 0.0 && !foe.out && foe.act != Act.Down && foe.act != Act.Rise && foe.act != Act.Held {
+            let way = sign(bvx);
+            ball_on = false;
+            World.set_active(ball, false);
+            if foe.guarding {
+                foe.guarded(1.0, way * 3.0, 0.22, false);
+                Struck.emit(bx, by, 0.3, 1.0, way);
+                Audio.play("audio/block.wav", 0.6);
+            } else {
+                let mine = face;
+                face = way;
+                hit(foe, 9.0, 3.6, 2.4, 0.42, 0.5, bx, by);
+                face = mine;
+            }
+        }
+    }
+
+    fn flung() {
+        // Rolled up in the air, never standing in it.
+        if y <= 0.0 && vy <= 0.0 && t > 0.05 { go(Act.Down); }
+    }
+
+    // --- The figure ---------------------------------------------------------
+
+    fn look_like(next: number) {
+        if next == mood { return; }
+        mood = next;
+        for i in 0..3 { World.set_active(heads[i], i == next); }
+    }
+
+    fn facing_yaw() -> number { if face > 0.0 { return -28.0; } return -152.0; }
+
+    fn animate(dt: number) {
+        clock += dt;
+        var target = Pose.Stand;
+        var rate = 14.0;
+        var wants_yaw = facing_yaw();
+        var face_like = 0.0;
+        var spin = 0.0;
+        let up = y > 0.02;
+        match act {
+            Act.Ready => {
+                if up { if vy > 0.0 { target = Pose.Rise; } else { target = Pose.Fall; } rate = 12.0; }
+                else if low && Fight.live { target = Pose.Crouch; rate = 24.0; if guarding { target = Pose.BlockLow; } }
+                else if guarding && threatened() { target = Pose.Block; rate = 26.0; }
+            }
+            Act.Guard => { target = Pose.Block; if low { target = Pose.BlockLow; } rate = 40.0; }
+            Act.Dash => { if hop_step == face { target = Pose.Dash; } else { target = Pose.BackDash; } rate = 26.0; }
+            Act.Swing => {
+                if t < move.wind { target = move.back; rate = 2.6 / max(0.05, move.wind); }
+                else if t < move.wind + move.live + move.rest * 0.45 { target = move.hit; rate = 46.0; }
+                else { rate = 13.0; if kind == Kind.Poke { target = Pose.Crouch; } if up { target = Pose.Fall; } }
+                if passing() && t > move.wind && t < move.wind + move.live + 0.1 { spin = 1500.0; }
+                if kind == Kind.Super { target = Pose.Gut; }
+            }
+            Act.Flurry => {
+                if t < 0.0 { target = Pose.Win; if t < -0.45 { target = Pose.SmashBack; } wants_yaw = facing_yaw() * 0.6 - 36.0; }
+                else if landed == 0.0 { target = Pose.Dash; rate = 30.0; }
+                else if t > 0.98 { target = Pose.SmashHit; rate = 50.0; if t < 1.1 { target = Pose.SmashBack; } }
+                else { target = flurry_pose(); rate = 42.0; if who == Who.Agnes { spin = 1500.0; } }
+            }
+            Act.Hug => { target = Pose.Squeeze; rate = 24.0; }
+            Act.Hurt => { target = hurt_pose; rate = 34.0; face_like = 1.0; }
+            Act.Held => { target = hurt_pose; rate = 30.0; face_like = 1.0; }
+            Act.Flung => { target = Pose.Flung; rate = 16.0; face_like = 1.0; }
+            Act.Down => { target = Pose.Down; rate = 18.0; face_like = 1.0; if out { face_like = 2.0; } }
+            Act.Rise => { target = Pose.Crouch; rate = 18.0; }
+            Act.Cheer => { target = Pose.Win; rate = 11.0; wants_yaw = -90.0 - (90.0 + facing_yaw()) * 0.2; }
+            Act.Show => { hyped -= dt; target = Pose.Show; if hyped > 0.0 { target = Pose.Win; } rate = 9.0; wants_yaw = -90.0 - (90.0 + facing_yaw()) * -0.45; }
+            Act.Asleep => { target = Pose.Down; rate = 16.0; face_like = 2.0; }
+        }
+        look_like(face_like);
+
+        var goal = pose_of(target);
+        let ease = 1.0 - exp(-dt * rate);
+        // The breath and the bounce that keep a standing figure alive.
+        let beat = sin(clock * 5.2 + side);
+        if act == Act.Ready && !up {
+            goal[0] += beat * 1.6;
+            goal[2] += beat * 1.6;
+            goal[6] += beat * 4.0;
+            goal[9] -= beat * 4.0;
+            let moving = clamp(abs(vx) / max(0.1, body.walk), 0.0, 1.2);
+            if moving > 0.08 && !low {
+                stride += dt * vx * face * (3.4 / body.hip) * 1.25;
+                let s = sin(stride);
+                let c = cos(stride);
+                goal[12] = goal[12] * (1.0 - moving) + s * 40.0 * moving;
+                goal[15] = goal[15] * (1.0 - moving) - s * 40.0 * moving;
+                goal[14] = 14.0 + max(0.0, c) * 52.0 * moving;
+                goal[17] = 14.0 + max(0.0, -c) * 52.0 * moving;
+                goal[0] += abs(c) * 5.0 * moving - 1.0;
+                goal[3] += s * 9.0 * moving;
+            }
+        }
+        if act == Act.Cheer {
+            let hop = max(0.0, sin(clock * 9.0));
+            goal[0] += hop * 22.0;
+            goal[14] += hop * 26.0;
+            goal[17] += hop * 26.0;
+            goal[6] += beat * 14.0;
+            goal[9] -= beat * 14.0;
+        }
+        if act == Act.Show { goal[2] += beat * 2.0; goal[0] += beat * 1.2; goal[11] += beat * 6.0; }
+        if (act == Act.Down && out || act == Act.Asleep) { goal[2] += sin(clock * 2.0) * 2.5; }
+        if act == Act.Held { goal[12] += sin(clock * 24.0) * 30.0; goal[15] -= sin(clock * 24.0) * 30.0; }
+        for i in 0..21 { now[i] += (goal[i] - now[i]) * ease; }
+
+        if spin > 0.0 { whirl += spin * dt * max(0.25, Fight.flow); } else if whirl != 0.0 {
+            whirl = whirl % 360.0;
+            whirl *= exp(-dt * 14.0);
+            if whirl < 1.0 { whirl = 0.0; }
+        }
+        yaw += (wants_yaw - yaw) * (1.0 - exp(-dt * 13.0));
+        squash *= exp(-dt * 10.0);
+        let q = squash * cos(squash * 9.0);
+        rig.transform.rotation = turned(0.0, yaw + whirl, 0.0);
+        // On the stage the small ones are shown a little larger than life.
+        var size = 1.0;
+        if act == Act.Show { size = min(1.45, 1.95 / body.tall); }
+        if act == Act.Swing && kind == Kind.Special && who == Who.Amund && t < move.wind {
+            size *= max(0.04, 1.0 - max(0.0, t / move.wind - 0.35) * 1.5);
+        }
+        rig.transform.scale = Vec3(size * (1.0 + q * 0.5), size * (1.0 - q), size * (1.0 + q * 0.5));
+
+        // Lying down, the hips are as low as a body is thick.
+        var hip = body.hip * (1.0 + now[0] / 100.0);
+        if now[0] < -60.0 { hip = hip + (0.19 - hip) * clamp((-now[0] - 60.0) / 40.0, 0.0, 1.0); }
+        hips.transform.position = Vec3(0.0, hip, 0.0);
+        hips.transform.rotation = turned(0.0, 0.0, now[20] - now[1]);
+        chest.transform.rotation = turned(0.0, now[3], -now[2]);
+        heads[max(0.0, mood)].transform.rotation = turned(0.0, now[5], -now[4]);
+        limbs[0].transform.rotation = turned(-now[7], 0.0, now[6]);
+        limbs[1].transform.rotation = turned(0.0, 0.0, now[8]);
+        limbs[2].transform.rotation = turned(now[10], 0.0, now[9]);
+        limbs[3].transform.rotation = turned(0.0, 0.0, now[11]);
+        limbs[4].transform.rotation = turned(-now[13], 0.0, now[12]);
+        limbs[5].transform.rotation = turned(0.0, 0.0, -now[14]);
+        limbs[6].transform.rotation = turned(now[16], 0.0, now[15]);
+        limbs[7].transform.rotation = turned(0.0, 0.0, -now[17]);
+        pillow.transform.rotation = turned(0.0, now[19], now[18]);
+    }
+
+    fn flurry_pose() -> Pose {
+        let odd = blows % 2.0 == 1.0;
+        if who == Who.Agnes { return Pose.Spin; }
+        if who == Who.Dad { if odd { return Pose.SmashBack; } return Pose.SmashHit; }
+        if who == Who.Teddy { if odd { return Pose.Arms; } return Pose.Squeeze; }
+        if who == Who.Amund {
+            if blows % 3.0 == 0.0 { return Pose.LiftHit; }
+            if odd { return Pose.SlapBack; }
+            return Pose.SlapHit;
+        }
+        if odd { return Pose.JabHit; }
+        return Pose.SlapHit;
+    }
+
+    // Close enough to something coming that an arm goes up by itself.
+    fn threatened() -> bool {
+        let foe = Fighter.on(rival());
+        if foe == null { return false; }
+        return foe.ball_on || abs(foe.x - x) < 2.8 && foe.act == Act.Swing;
+    }
+}

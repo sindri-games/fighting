@@ -1,0 +1,244 @@
+/* Written by tools/scene.py from tools/game.weave; change it there. */
+
+.screen { width: 100vw; height: 100vh; }
+
+.words {
+    color: #fffaf0;
+    text-align: center;
+    width: 100%;
+    height: 4.1667vh;
+    font-size: 3.3333vh;
+    line-height: 3.8889vh;
+}
+
+@keyframes slam {
+    0% { width: 166.67vh; height: 58.333vh; tint: #ffffff00; }
+    55% { width: 77.778vh; height: 26.389vh; tint: #ffffff; }
+    75% { width: 97.222vh; height: 32.778vh; }
+}
+@keyframes from-left { 0% { x: -40vw; } 70% { x: 27vw; } }
+@keyframes from-right { 0% { x: 40vw; } 70% { x: -27vw; } }
+@keyframes breathe { 50% { color: #ffd84a; } }
+@keyframes glow { 50% { tint: #ffffff50; } }
+@keyframes sweep { 0% { x: -36.111vh; } 100% { x: 0vh; } }
+
+/* --- Plates that can be chosen ------------------------------------------- */
+
+.row { width: 58.333vh; height: 8.6111vh; }
+.row-plate, .row-lit { position: absolute; x: 0vh; y: 0vh; width: 100%; height: 100%; }
+.row-lit { tint: #ffffff00; transition: tint 90ms ease-out; }
+.row.on > .row-lit { tint: #ffffff; }
+.row-plate { transition: width 120ms ease-out; }
+.row-label { position: absolute; x: 0vh; y: 0.27778vh; width: 50vh; height: 5.5556vh; font-size: 4.3056vh; line-height: 5.2778vh; }
+.row.on > .row-label { color: #3a1a5e; }
+.row-left { x: -8.6111vh; width: 31.944vh; text-align: start; }
+.row-value { position: absolute; x: 12.222vh; y: 0.27778vh; width: 26.389vh; height: 4.7222vh; font-size: 3.4722vh; line-height: 4.4444vh; color: #ffd84a; text-align: end; }
+.row.on > .row-value { color: #b3165c; }
+
+/* --- Title ----------------------------------------------------------------- */
+
+.title-shade { anchor: bottom; y: 20.833vh; width: 100vw; height: 41.667vh; }
+.title-logo { anchor: center; y: 20.833vh; width: 77.778vh; height: 47.222vh; }
+.title-line-box { anchor: center; y: -6.3889vh; width: 90vw; height: 6.1111vh; }
+.title-line { font-size: 4.1667vh; line-height: 5.2778vh; height: 5.5556vh; color: #ffd84a; }
+.title-press-box { anchor: bottom; y: 10.833vh; width: 90vw; height: 6.9444vh; }
+.title-press { font-size: 4.7222vh; line-height: 5.8333vh; height: 6.1111vh; animation: breathe 1100ms ease-in-out infinite; }
+
+/* --- Menu ------------------------------------------------------------------ */
+
+.menu-shade { anchor: left; x: 45.833vh; width: 91.667vh; height: 100vh; }
+.menu-logo { anchor: top_left; x: 35vh; y: -14.444vh; width: 43.056vh; height: 26.111vh; }
+.menu-list {
+    anchor: left; x: 35.833vh; y: -10.278vh; width: 61.111vh; height: 66.667vh;
+    direction: column; gap: 0.69444vh; align-items: center; justify-content: center;
+}
+.menu-hint-box { anchor: bottom_right; x: -45.833vh; y: 6.1111vh; width: 86.111vh; height: 5.5556vh; }
+.menu-hint { font-size: 3.4722vh; line-height: 4.4444vh; height: 4.7222vh; text-align: end; }
+
+/* --- Choosing a fighter ------------------------------------------------------ */
+
+.select-ribbon { anchor: top; y: -6.9444vh; width: 86.111vh; height: 10.556vh; }
+.select-title { position: absolute; x: 0vh; y: 0.41667vh; width: 75vh; font-size: 5.2778vh; line-height: 6.3889vh; height: 6.6667vh; }
+.select-shade { anchor: bottom; y: 18.056vh; width: 100vw; height: 36.111vh; }
+
+.side { anchor: bottom_left; width: calc(50vw - 41.667vh); max-width: 54.167vh; height: 29.444vh; y: 16.944vh; }
+.side-1 { x: calc(2.2222vh + min(25vw - 20.833vh, 27.083vh)); }
+.side-2 { anchor: bottom_right; x: calc(-2.2222vh - min(25vw - 20.833vh, 27.083vh)); }
+.side {
+    direction: column; gap: 0.41667vh; align-items: center; justify-content: start;
+    padding: 4.7222vh 3.6111vh 1.3889vh 3.6111vh;
+}
+.side-panel { position: absolute; x: 0vh; y: 1.6667vh; width: calc(100% + 7.2222vh); height: calc(100% + 6.1111vh); }
+.side-tag { position: absolute; x: 0vh; y: 15vh; width: calc(100% + 1.3889vh); max-width: 41.667vh; height: 8.6111vh; }
+.side-name { position: absolute; x: 0vh; y: 0.55556vh; font-size: 5.5556vh; line-height: 6.6667vh; height: 6.9444vh; }
+.side-line { font-size: 2.9167vh; line-height: 3.75vh; height: 4.1667vh; color: #e4d6ff; }
+.stat { width: 100%; height: 3.8889vh; direction: row; gap: 1.1111vh; align-items: center; justify-content: start; }
+.stat-word { width: 12.222vh; height: 3.3333vh; font-size: 2.6389vh; line-height: 3.3333vh; text-align: start; color: #c4b0ee; }
+.stat-well { width: calc(100% - 13.889vh); height: 2.0833vh; background: #1b0d3a; border-radius: 0.55556vh; }
+.stat-fill { position: absolute; x: 0vh; y: 0vh; width: calc(100% - 0.55556vh); height: 1.5278vh; }
+.stat-move { width: calc(100% - 13.889vh); height: 3.6111vh; font-size: 3.1944vh; line-height: 3.6111vh; text-align: start; color: #ffd84a; }
+.side-ok { anchor: bottom_left; y: 41.667vh; width: 23.611vh; height: 8.6111vh; }
+.side-ok-1 { x: calc(2.2222vh + min(25vw - 20.833vh, 27.083vh)); }
+.side-ok-2 { anchor: bottom_right; x: calc(-2.2222vh - min(25vw - 20.833vh, 27.083vh)); }
+.side-ok-word { position: absolute; x: 0vh; y: 0.41667vh; font-size: 4.4444vh; line-height: 5.5556vh; height: 5.8333vh; color: #d6246c; }
+.mystery { anchor: center; y: 9.7222vh; width: 27.778vh; height: 36.111vh; }
+.mystery-1 { x: -26vh; }
+.mystery-2 { x: 26vh; }
+.mystery-mark { position: absolute; x: 0vh; y: 0vh; width: 27.778vh; font-size: 30.556vh; line-height: 34.722vh; height: 36.111vh; color: #ffd84a; }
+.select-secret { anchor: center; x: 34vh; y: 9.7222vh; width: 50vh; height: 36.111vh; }
+.select-secret-mark { width: 50vh; }
+.select-secret-word { position: absolute; x: 0vh; y: -22.222vh; width: 50vh; font-size: 4.1667vh; line-height: 5.2778vh; height: 5.5556vh; }
+
+.cards {
+    anchor: bottom; y: 18.333vh; width: 81.944vh; height: 18.056vh;
+    direction: row; gap: 0.55556vh; align-items: center; justify-content: center;
+}
+.card { width: 12.778vh; height: 12.778vh; tint: #b9a8d8; transition: width 110ms ease-out, height 110ms ease-out, tint 110ms ease-out; }
+.card.one, .card.two, .card:hover { width: 14.722vh; height: 14.722vh; tint: #ffffff; }
+.cursor { position: absolute; x: 0vh; y: 0vh; width: 17.639vh; height: 17.639vh; tint: #ffffff00; }
+.card.one > .cursor-one, .card.two > .cursor-two { tint: #ffffff; }
+.card.one.two > .cursor-two { width: 19.306vh; height: 19.306vh; }
+.select-prompt-box { anchor: bottom; y: 4.7222vh; width: 86.111vh; height: 5vh; }
+.select-prompt { font-size: 3.1944vh; line-height: 4.1667vh; height: 4.4444vh; }
+
+/* --- Face to face -------------------------------------------------------------- */
+
+.versus-shade { anchor: bottom; y: 23.611vh; width: 100vw; height: 47.222vh; }
+.versus-tag { width: 46vw; max-width: 86.111vh; height: 16.111vh; y: 20.833vh; }
+.versus-tag-1 { anchor: bottom_left; x: 24vw; animation: from-left 420ms ease-out; }
+.versus-tag-2 { anchor: bottom_right; x: -24vw; animation: from-right 420ms ease-out; }
+.versus-name { position: absolute; x: 0vh; y: 0.83333vh; font-size: 11.389vh; line-height: 13.333vh; height: 13.611vh; }
+.versus-line-box { width: 46vw; height: 5.5556vh; y: 9.7222vh; }
+.versus-line-box-1 { anchor: bottom_left; x: 24vw; }
+.versus-line-box-2 { anchor: bottom_right; x: -24vw; }
+.versus-line { font-size: 3.8889vh; line-height: 5vh; height: 5.2778vh; }
+.versus-mark { tint: #ffffff; anchor: center; y: 2.7778vh; width: 36.389vh; height: 29.167vh; animation: vs 420ms ease-out; }
+@keyframes vs { 0% { width: 125vh; height: 100vh; tint: #ffffff00; } 60% { width: 29.167vh; height: 23.333vh; tint: #ffffff; } }
+.versus-ribbon { anchor: top; y: -7.5vh; width: 61.111vh; height: 10.278vh; }
+.versus-where { position: absolute; x: 0vh; y: 0.41667vh; width: 52.778vh; font-size: 4.4444vh; line-height: 5.5556vh; height: 5.8333vh; }
+
+/* --- The fight ------------------------------------------------------------------ */
+
+.hud-shade { anchor: top; y: -11.111vh; width: 100vw; height: 22.222vh; tint: #ffffffb0; }
+.face { width: 14.444vh; height: 14.444vh; anchor: top_left; x: 8.8889vh; y: -8.6111vh; }
+.face-2 { anchor: top_right; x: -8.8889vh; }
+.bar { anchor: top_left; y: -5.5556vh; width: calc(50vw - 23.611vh); height: 5.8333vh; x: calc(25vw + 3.0556vh); }
+.bar-2 { anchor: top_right; x: calc(-25vw - 3.0556vh); }
+.bar-back { position: absolute; x: 0vh; y: 0vh; width: 100%; height: 100%; }
+.bar-fill { position: absolute; x: 0vh; y: 0.27778vh; width: calc(100% - 3.0556vh); height: 3.6111vh; }
+.bar.weak > .health { animation: hurt 420ms ease-in-out infinite; }
+@keyframes hurt { 50% { tint: #ff5a4a; } }
+.hud-name-box { anchor: top_left; x: 32.778vh; y: -11.389vh; width: 30.556vh; height: 5.2778vh; }
+.hud-name-box-2 { anchor: top_right; x: -32.778vh; }
+.hud-name { font-size: 4.0278vh; line-height: 5vh; height: 5.2778vh; text-align: start; }
+#hud-name-2 { text-align: end; }
+.pips { anchor: top_left; x: calc(50vw - 16.111vh); y: -10.833vh; width: 11.111vh; height: 4.1667vh; direction: row; gap: 0.27778vh; align-items: center; justify-content: center; }
+.pips-2 { anchor: top_right; x: calc(16.111vh - 50vw); }
+.pip { width: 5.1389vh; height: 3.8889vh; }
+.pip-lit { position: absolute; x: 0vh; y: 0vh; width: 5.1389vh; height: 3.8889vh; tint: #ffffff00; }
+.pip.won > .pip-lit { tint: #ffffff; }
+.timer { anchor: top; y: -8.3333vh; width: 15vh; height: 15vh; }
+.timer-text { position: absolute; x: 0vh; y: 0.83333vh; width: 13.889vh; font-size: 6.9444vh; line-height: 8.0556vh; height: 8.3333vh; }
+.timer.late > .timer-text { color: #ff8a8a; }
+.hud-pause { anchor: top; y: -18.889vh; width: 8.6111vh; height: 5.8333vh; }
+.hud-pause-word { position: absolute; x: 0vh; y: 0.27778vh; width: 5.5556vh; font-size: 2.9167vh; line-height: 3.6111vh; height: 3.8889vh; color: #4a2a86; }
+
+.meter { anchor: bottom_left; x: 29.444vh; y: 5.5556vh; width: 52.778vh; height: 5vh; }
+.meter-2 { anchor: bottom_right; x: -29.444vh; }
+.meter.raised { anchor: top_left; x: 31.389vh; y: -16.944vh; width: 41.667vh; height: 4.1667vh; }
+.meter-2.raised { anchor: top_right; x: -31.389vh; }
+.meter-back { position: absolute; x: 0vh; y: 0vh; width: 100%; height: 100%; }
+.meter-fill { position: absolute; x: 0vh; y: 0.27778vh; width: calc(100% - 2.7778vh); height: 2.7778vh; }
+.meter-lit { tint: #ffffff00; }
+.meter.full > .meter-lit { tint: #ffffff; animation: glow 500ms ease-in-out infinite; }
+.meter-word { position: absolute; x: 0vh; y: 3.0556vh; width: 47.222vh; font-size: 2.9167vh; line-height: 3.6111vh; height: 3.8889vh; text-align: start; }
+#meter-word-2, #meter-go-2 { text-align: end; }
+.meter.raised > .meter-word { y: 0.27778vh; width: 36.389vh; font-size: 2.3611vh; line-height: 3.0556vh; height: 3.3333vh; }
+.meter-go { color: #ffd84a; }
+
+.combo { anchor: left; x: 18.056vh; y: 12.778vh; width: 30.556vh; height: 23.611vh; animation: sweep 160ms ease-out; }
+.combo-2 { anchor: right; x: -18.056vh; animation: none; }
+.combo-count { position: absolute; x: -5.5556vh; y: 3.8889vh; width: 18.056vh; font-size: 13.333vh; line-height: 15vh; height: 15.278vh; color: #ffd84a; text-align: end; }
+.combo-hits { position: absolute; x: 9.1667vh; y: 1.3889vh; width: 13.889vh; font-size: 5.2778vh; line-height: 6.3889vh; height: 6.6667vh; text-align: start; }
+.combo-word { position: absolute; x: 0vh; y: -6.6667vh; width: 41.667vh; font-size: 4.4444vh; line-height: 5.5556vh; height: 5.8333vh; color: #ff9ac0; }
+
+.super { anchor: left; x: 27vw; y: -16.667vh; width: 54vw; height: 14.444vh; }
+.super-1 { animation: from-left 260ms ease-out; }
+.super-2 { anchor: right; x: -27vw; animation: from-right 260ms ease-out; }
+.super-name { position: absolute; x: 0vh; y: 0.83333vh; font-size: 8.3333vh; line-height: 10vh; height: 10.278vh; }
+
+.call { tint: #ffffff; anchor: center; y: 9.7222vh; width: 88.889vh; height: 30vh; animation: slam 300ms ease-out; }
+.call-round-1 { width: 100vh; height: 29.028vh; }
+.call-round-2 { width: 102.78vh; height: 29.028vh; }
+.call-round-3 { width: 119.44vh; height: 25vh; }
+.call-fight { width: 100vh; height: 32.639vh; }
+.call-lights-out { width: 130.56vh; height: 25.417vh; }
+.call-perfect { width: 111.11vh; height: 28.472vh; }
+.call-time-up { width: 105.56vh; height: 27.778vh; }
+.call-draw { width: 91.667vh; height: 29.861vh; }
+
+.practice-tips {
+    anchor: left; x: 27.778vh; y: -4.1667vh; width: 52.778vh; height: 26.389vh; padding: 1.9444vh 4.1667vh;
+    direction: column; gap: 0.41667vh; align-items: center; justify-content: center;
+}
+.practice-back { position: absolute; x: 0vh; y: 0vh; width: calc(100% + 8.3333vh); height: calc(100% + 3.8889vh); tint: #ffffffc8; }
+.practice-line { font-size: 2.6389vh; line-height: 3.6111vh; height: 3.8889vh; text-align: start; }
+
+/* Thumbs: the left half steers, these are the right. */
+.touch-button { anchor: bottom_right; width: 16.944vh; height: 16.944vh; }
+.touch-button:active { tint: #ffd0e0; }
+.touch-word { position: absolute; x: 0vh; y: 0.69444vh; width: 16.667vh; font-size: 3.75vh; line-height: 4.7222vh; height: 5vh; }
+.touch-0 { x: -33.056vh; y: 11.389vh; }
+.touch-1 { x: -14.722vh; y: 18.333vh; }
+.touch-2 { x: -33.056vh; y: 29.722vh; }
+.touch-3 { x: -14.722vh; y: 36.667vh; tint: #ffffff70; }
+.touch-3.full { tint: #ffffff; }
+.touch-4 { x: -51.389vh; y: 11.389vh; }
+
+/* --- Afterwards ------------------------------------------------------------------ */
+
+.result-shade { anchor: left; x: 52.778vh; width: 105.56vh; height: 100vh; }
+.result-words {
+    anchor: left; x: 41.667vh; y: 23.611vh; width: 72.222vh; height: 41.667vh;
+    direction: column; gap: 0vh; align-items: center; justify-content: center;
+}
+.result-name { font-size: 15.556vh; line-height: 17.222vh; height: 17.222vh; }
+.result-wins { width: 54.167vh; height: 15.556vh; }
+.result-quote { font-size: 4.3056vh; line-height: 5.8333vh; height: 6.6667vh; }
+.result-list { anchor: left; x: 41.667vh; y: -20.833vh; width: 61.111vh; height: 30.556vh; direction: column; gap: 0.83333vh; align-items: center; justify-content: center; }
+
+/* --- How to play ------------------------------------------------------------------- */
+
+.guide-dim, .pause-dim { width: 100vw; height: 100vh; tint: #170a34b8; }
+.guide-ribbon, .pause-ribbon { anchor: top; y: -7.7778vh; width: 63.889vh; height: 10.833vh; }
+.guide-title, .pause-title { position: absolute; x: 0vh; y: 0.41667vh; width: 55.556vh; font-size: 5.8333vh; line-height: 6.9444vh; height: 7.2222vh; }
+.guide-page { anchor: center; y: 0.55556vh; width: 47vw; max-width: 83.333vh; height: 65.278vh; padding: 2.7778vh 6.6667vh; direction: column; gap: 0.55556vh; align-items: center; justify-content: center; }
+.guide-moves { x: calc(-1 * min(24vw, 42.778vh)); }
+.guide-tips { x: min(24vw, 42.778vh); gap: 1.1111vh; }
+.guide-back-page { position: absolute; x: 0vh; y: 0vh; width: calc(100% + 13.333vh); height: calc(100% + 5.5556vh); }
+.guide-move { width: 100%; height: 6.1111vh; direction: row; gap: 0.83333vh; align-items: center; justify-content: space-between; }
+.guide-what { width: calc(100% - 27.222vh); height: 4.1667vh; font-size: 3.0556vh; line-height: 3.8889vh; text-align: start; }
+.guide-chip { width: 25.833vh; height: 6.1111vh; }
+.guide-key { position: absolute; x: 0vh; y: 0.27778vh; width: 23.611vh; font-size: 2.9167vh; line-height: 3.6111vh; height: 3.8889vh; color: #4a2a86; }
+.guide-tip { font-size: 2.9167vh; line-height: 3.4722vh; height: 6.9444vh; text-align: start; }
+.guide-back { anchor: bottom; y: 7.2222vh; width: 36.111vh; }
+
+.pause-list { anchor: center; y: -1.3889vh; width: 61.111vh; height: 33.333vh; direction: column; gap: 1.1111vh; align-items: center; justify-content: center; }
+
+.ending-shade { anchor: bottom; y: 27.778vh; width: 100vw; height: 55.556vh; }
+.ending-mark { anchor: center; y: 23.611vh; width: 125vh; height: 26.389vh; }
+.ending-line-box { anchor: bottom; y: 22.222vh; width: 90vw; height: 6.9444vh; }
+.ending-line { font-size: 4.3056vh; line-height: 5.5556vh; height: 6.1111vh; }
+.ending-go { anchor: bottom; y: 10.278vh; width: 47.222vh; }
+
+/* --- Between screens ------------------------------------------------------------------ */
+
+.wipe { anchor: center; x: -400vw; width: 260vw; height: 130vh; }
+.wipe.go { animation: wiping 750ms linear; }
+@keyframes wiping { 0% { x: -190vw; } 40% { x: 0vw; } 50% { x: 0vw; } 100% { x: 190vw; } }
+
+.turn-phone { anchor: center; x: -400vw; width: 100vw; height: 100vh; background: #2a1454; }
+.turn-word { position: absolute; x: 0vh; y: 0vh; width: 80vw; font-size: 7vw; line-height: 9vw; height: 40vw; }
+@media (orientation: portrait) {
+    .turn-phone { x: 0vw; }
+}

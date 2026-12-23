@@ -1,0 +1,798 @@
+// The whole game around the fight: title, menu, choosing, rounds, results.
+// Screens are entities switched on and off; Weave lays them out.
+
+enum Screen { Title, Menu, Select, Versus, Fight, Result, Guide, Ending }
+enum Mode { Story, Cpu, Duo, Practice }
+enum Beat { Intro, Play, Over, Rest }
+
+const ROWS: number = 7.0;
+// Everybody, and the card that picks anybody.
+const ANYBODY: number = FIGHTERS;
+const CARDS: number = FIGHTERS + 1.0;
+const ROUND_TIME: number = 60.0;
+const WINS: number = 2.0;
+
+event Chosen(side: number);
+
+script Bedtime {
+    var screen = Screen.Title;
+    var next = Screen.Title;
+    var wiping: number = -1.0;
+    var clock: number = 0.0;
+    var mode = Mode.Story;
+
+    // The menu.
+    var row: number = 0.0;
+    var level: number = 1.0;
+    var sound: bool = true;
+    var guide_from = Screen.Menu;
+
+    // Choosing: each side's card, and whether it is settled.
+    var card1: number = 0.0;
+    var card2: number = 2.0;
+    var set1: bool = false;
+    var set2: bool = false;
+    var who1 = Who.Agnes;
+    var who2 = Who.Dad;
+    var settle: number = 0.0;
+
+    // The story's opponents, and how far along it is.
+    var rung: number = 0.0;
+    var ladder: List<number> = [1.0, 2.0, 3.0, 0.0];
+
+    // The match.
+    var beat = Beat.Intro;
+    var beat_time: number = 0.0;
+    var step: number = 0.0;
+    var round: number = 1.0;
+    var wins1: number = 0.0;
+    var wins2: number = 0.0;
+    var time: number = 60.0;
+    var shown_time: number = -1.0;
+    var won: number = 0.0;
+    var trail1: number = 1.0;
+    var trail2: number = 1.0;
+    var combo1: number = 0.0;
+    var combo2: number = 0.0;
+    var combo_hold1: number = 0.0;
+    var combo_hold2: number = 0.0;
+    var choice: number = 0.0;
+    var dim: number = 0.0;
+    var dim_to: number = 0.0;
+    var song: String = "";
+    var touching: bool = false;
+    var asked_menu: bool = false;
+
+    // This frame's menu keys.
+    var up: bool = false;
+    var down: bool = false;
+    var left: bool = false;
+    var right: bool = false;
+    var ok: bool = false;
+    var back: bool = false;
+    var pad_way: number = 0.0;
+
+    fn e(name: String) -> Entity { return World.find(name); }
+    fn p1() -> Fighter { return Fighter.on(World.find("p1")); }
+    fn p2() -> Fighter { return Fighter.on(World.find("p2")); }
+
+    fn start() {
+        level = Save.number("level", 1.0);
+        sound = Save.flag("sound", true);
+        apply_sound();
+        for name in ["menu", "select", "versus", "hud", "result", "guide", "pause", "ending"] { World.set_active(e("screen-" + name), false); }
+        hush();
+        label_options();
+    }
+
+    fn update(dt: number) {
+        clock += dt;
+        if clock < 0.05 { return; }
+        if !opened { opened = true; enter(Screen.Title); }
+        keys();
+        if !touching && Touch.count > 0.0 { touching = true; touch_mode(); }
+        if wiping >= 0.0 {
+            let before = wiping;
+            wiping += dt;
+            if before < 0.32 && wiping >= 0.32 { enter(next); }
+            if wiping >= 0.75 { wiping = -1.0; Ui.set_class(e("wipe"), "go", false); }
+        } else if !Fight.paused {
+            match screen {
+                Screen.Title => { title(); }
+                Screen.Menu => { menu(); }
+                Screen.Select => { choosing(dt); }
+                Screen.Versus => { if clock > 2.7 || ok && clock > 0.6 { leave(Screen.Fight); } }
+                Screen.Fight => { }
+                Screen.Result => { result(); }
+                Screen.Guide => { if ok || back || Ui.is_pressed(e("guide-back")) { click(); leave(guide_from); } }
+                Screen.Ending => { if clock > 1.5 && (ok || back || Ui.is_pressed(e("ending-go"))) { leave(Screen.Title); } }
+            }
+        }
+        time_flow(dt);
+        if screen == Screen.Fight { fighting(dt); }
+        dim += (dim_to - dim) * (1.0 - exp(-dt * 5.0));
+        lamps();
+    }
+
+    var opened: bool = false;
+
+    // --- Keys, pads and clicks ----------------------------------------------
+
+    fn keys() {
+        let k = Gamepad.axis(0.0, "left_y");
+        let h = Gamepad.axis(0.0, "left_x");
+        var way = 0.0;
+        if k < -0.6 { way = 1.0; }
+        if k > 0.6 { way = 2.0; }
+        if h < -0.6 { way = 3.0; }
+        if h > 0.6 { way = 4.0; }
+        let fresh = way != pad_way;
+        pad_way = way;
+        up = pressed("ArrowUp") || pressed("W") || pad("dpad_up") || fresh && way == 1.0;
+        down = pressed("ArrowDown") || pressed("S") || pad("dpad_down") || fresh && way == 2.0;
+        left = pressed("ArrowLeft") || pressed("A") || pad("dpad_left") || fresh && way == 3.0;
+        right = pressed("ArrowRight") || pressed("D") || pad("dpad_right") || fresh && way == 4.0;
+        ok = pressed("Enter") || pressed("Space") || pressed("J") || pad("south") || pad("start");
+        back = pressed("Escape") || pressed("Backspace") || pad("east");
+    }
+
+    fn pressed(key: String) -> bool { return Input.Keyboard.just_pressed(key); }
+    fn pad(button: String) -> bool { return Gamepad.just_pressed(0.0, button); }
+    fn click() { Audio.play("audio/confirm.wav", 0.7); }
+    fn tick() { Audio.play("audio/move.wav", 0.5); }
+
+    // --- Going from one screen to another -----------------------------------
+
+    fn leave(to: Screen) {
+        if wiping >= 0.0 { return; }
+        next = to;
+        wiping = 0.0;
+        Ui.set_class(e("wipe"), "go", true);
+        Audio.play("audio/wipe.wav", 0.5);
+    }
+
+    fn root_of(s: Screen) -> String {
+        return match s {
+            Screen.Title => "screen-title", Screen.Menu => "screen-menu", Screen.Select => "screen-select",
+            Screen.Versus => "screen-versus", Screen.Fight => "screen-hud", Screen.Result => "screen-result",
+            Screen.Guide => "screen-guide", Screen.Ending => "screen-ending",
+        };
+    }
+
+    fn enter(to: Screen) {
+        World.set_active(e(root_of(screen)), false);
+        World.set_active(e("screen-pause"), false);
+        screen = to;
+        clock = 0.05;
+        World.set_active(e(root_of(to)), true);
+        hush();
+        Shot.cut = true;
+        Fight.live = false;
+        Fight.paused = false;
+        Fight.star = 0.0;
+        Fight.slow = 0.0;
+        Fight.freeze = 0.0;
+        match to {
+            Screen.Title | Screen.Menu | Screen.Guide => {
+                dim_to = 0.0;
+                pose_room();
+                play("audio/menu.ogg");
+                if to == Screen.Title { Shot.view = View.Title; } else { Shot.view = View.Menu; }
+                point();
+            }
+            Screen.Select => { open_select(); }
+            Screen.Versus => { open_versus(); }
+            Screen.Fight => { open_match(); }
+            Screen.Result => { open_result(); }
+            Screen.Ending => { open_ending(); }
+        }
+    }
+
+    // Two of them squaring up at home, behind the title and the menu.
+    fn pose_room() {
+        p1().dress(Who.Agnes, false);
+        p2().dress(Who.Dad, false);
+        p1().drive(Driver.Nobody);
+        p2().drive(Driver.Nobody);
+        if screen == Screen.Title {
+            p1().begin(-2.45, true);
+            p2().begin(2.4, true);
+        } else {
+            p1().begin(-1.35, true);
+            p2().begin(1.25, true);
+        }
+    }
+
+    fn play(name: String) {
+        if song == name { return; }
+        Audio.stop_all();
+        song = name;
+        Audio.loop_on("music", name, 0.55);
+    }
+
+    fn apply_sound() {
+        if sound { Audio.set_volume("master", 1.0); } else { Audio.set_volume("master", 0.0); }
+    }
+
+    fn touch_mode() {
+        World.set_active(e("touch"), true);
+        for side in ["1", "2"] { Ui.set_class(e("meter-" + side), "raised", true); }
+    }
+
+    // --- Title and menu -----------------------------------------------------
+
+    fn title() {
+        if ok || Pointer.just_pressed("Left") || pressed("J") { click(); leave(Screen.Menu); }
+    }
+
+    fn label_options() {
+        let names = ["SLEEPY", "AWAKE", "SUGAR RUSH"];
+        Ui.set_text(e("menu-value-5"), names[level]);
+        if sound { Ui.set_text(e("menu-value-6"), "ON"); } else { Ui.set_text(e("menu-value-6"), "OFF"); }
+    }
+
+    fn point() {
+        for i in 0..ROWS { Ui.set_class(e("menu-row-" + i), "on", i == row); }
+        let hints = ["Five fights to the last pillow standing.", "Pick a side, pick a rival.", "Two on one keyboard, or a pad each.",
+            "Swing at somebody who will not swing back.", "Every move, and how to do it.", "How hard the others try.", "Bumps, bells and music."];
+        Ui.set_text(e("menu-hint"), hints[row]);
+    }
+
+    fn menu() {
+        let was = row;
+        if up { row = (row + ROWS - 1.0) % ROWS; }
+        if down { row = (row + 1.0) % ROWS; }
+        var go = ok;
+        for i in 0..ROWS {
+            let r = e("menu-row-" + i);
+            if Ui.is_hovered(r) && Pointer.delta.length > 0.0 { row = i; }
+            if Ui.is_pressed(r) { row = i; go = true; }
+        }
+        if row != was { tick(); point(); }
+        if back { leave(Screen.Title); return; }
+        if row == 5.0 && (left || right || go) {
+            if left { level = (level + 2.0) % 3.0; } else { level = (level + 1.0) % 3.0; }
+            Save.set_number("level", level);
+            tick();
+            label_options();
+            return;
+        }
+        if row == 6.0 && (left || right || go) {
+            sound = !sound;
+            Save.set_flag("sound", sound);
+            apply_sound();
+            tick();
+            label_options();
+            return;
+        }
+        if !go { return; }
+        click();
+        if row == 4.0 { guide_from = Screen.Menu; leave(Screen.Guide); return; }
+        if row == 0.0 { mode = Mode.Story; }
+        if row == 1.0 { mode = Mode.Cpu; }
+        if row == 2.0 { mode = Mode.Duo; }
+        if row == 3.0 { mode = Mode.Practice; }
+        leave(Screen.Select);
+    }
+
+    // --- Choosing -----------------------------------------------------------
+
+    fn open_select() {
+        Shot.view = View.Stage;
+        play("audio/select.ogg");
+        set1 = false;
+        set2 = false;
+        settle = 0.0;
+        dim_to = 0.0;
+        card1 = min(card1, ANYBODY - 1.0);
+        card2 = min(card2, ANYBODY - 1.0);
+        p1().drive(Driver.Nobody);
+        p2().drive(Driver.Nobody);
+        World.set_active(e("side-2"), mode != Mode.Story);
+        if mode == Mode.Story { Ui.set_text(e("select-title"), "WHO IS NOT TIRED?"); } else { Ui.set_text(e("select-title"), "CHOOSE YOUR FIGHTER"); }
+        World.set_active(e("select-secret"), mode == Mode.Story);
+        stand(1.0);
+        if mode != Mode.Story { stand(2.0); } else { World.set_active(e("mystery-2"), false); p2().show(); p2().hide(true); }
+        mark();
+    }
+
+    // Puts whoever a cursor is on up on their stand.
+    fn stand(side: number) {
+        var card = card1;
+        if side == 2.0 { card = card2; }
+        let random = card == ANYBODY;
+        World.set_active(e("mystery-" + side), random);
+        if random {
+            Fighter.on(e("p" + side)).hide(true);
+            Ui.set_text(e("side-name-" + side), "ANYBODY");
+            Ui.set_text(e("side-line-" + side), "Close your eyes and point.");
+            Ui.set_text(e("side-move-" + side), "?");
+            for s in ["speed", "power", "reach"] { Ui.set_fill(e(s + "-" + side), 1.0); }
+            return;
+        }
+        let who = who_at(card);
+        let f = Fighter.on(e("p" + side));
+        f.dress(who, side == 2.0 && who_at(card1) == who && card1 != ANYBODY);
+        f.show();
+        Ui.set_text(e("side-name-" + side), name_of(who));
+        Ui.set_text(e("side-line-" + side), line_of(who));
+        Ui.set_text(e("side-move-" + side), special_of(who));
+        let b = body_of(who);
+        Ui.set_fill(e("speed-" + side), clamp((b.walk - 1.6) / 2.0, 0.1, 1.0));
+        Ui.set_fill(e("power-" + side), clamp((b.power - 0.55) / 0.7, 0.1, 1.0));
+        Ui.set_fill(e("reach-" + side), clamp(0.4 + b.arm * 1.4, 0.1, 1.0));
+    }
+
+    fn mark() {
+        for i in 0..CARDS {
+            let c = e("card-" + i);
+            Ui.set_class(c, "one", i == card1);
+            Ui.set_class(c, "two", i == card2 && (mode == Mode.Duo || set1) && mode != Mode.Story);
+        }
+        Ui.set_class(e("side-1"), "set", set1);
+        Ui.set_class(e("side-2"), "set", set2);
+        World.set_active(e("side-ok-1"), set1);
+        World.set_active(e("side-ok-2"), set2);
+        var prompt = "J  choose      Esc  back";
+        if mode != Mode.Story && mode != Mode.Duo && set1 { prompt = "Now pick a rival"; }
+        if mode == Mode.Duo { prompt = "Player 1:  A  D  and  F          Player 2:  arrows  and  J"; }
+        Ui.set_text(e("select-prompt"), prompt);
+    }
+
+    fn choosing(dt: number) {
+        if settle > 0.0 {
+            settle -= dt;
+            if settle <= 0.0 { start_match(); }
+            return;
+        }
+        if back {
+            if set1 && mode != Mode.Duo { set1 = false; mark(); tick(); return; }
+            leave(Screen.Menu);
+            return;
+        }
+        var way1 = 0.0;
+        var way2 = 0.0;
+        var yes1 = false;
+        var yes2 = false;
+        if mode == Mode.Duo {
+            if pressed("A") || Gamepad.just_pressed(1.0, "dpad_left") { way1 = -1.0; }
+            if pressed("D") || Gamepad.just_pressed(1.0, "dpad_right") { way1 = 1.0; }
+            if pressed("ArrowLeft") || Gamepad.just_pressed(2.0, "dpad_left") { way2 = -1.0; }
+            if pressed("ArrowRight") || Gamepad.just_pressed(2.0, "dpad_right") { way2 = 1.0; }
+            yes1 = pressed("F") || pressed("Space") || Gamepad.just_pressed(1.0, "south");
+            yes2 = pressed("J") || pressed("Enter") || Gamepad.just_pressed(2.0, "south");
+        } else {
+            var way = 0.0;
+            if left { way = -1.0; }
+            if right { way = 1.0; }
+            if set1 { way2 = way; yes2 = ok; } else { way1 = way; yes1 = ok; }
+        }
+        for i in 0..CARDS {
+            if Ui.is_pressed(e("card-" + i)) {
+                // A first click looks, a second one on the same card chooses.
+                if !set1 { if card1 == i { yes1 = true; } else { way1 = i - card1; } }
+                else if !set2 && mode != Mode.Story { if card2 == i { yes2 = true; } else { way2 = i - card2; } }
+            }
+        }
+        if way1 != 0.0 && !set1 { card1 = (card1 + way1 + CARDS) % CARDS; tick(); stand(1.0); if mode != Mode.Story && card2 < ANYBODY { stand(2.0); } mark(); }
+        if way2 != 0.0 && !set2 { card2 = (card2 + way2 + CARDS) % CARDS; tick(); stand(2.0); mark(); }
+        if yes1 && !set1 {
+            if card1 == ANYBODY { card1 = Random.int(0.0, ANYBODY - 1.0); stand(1.0); }
+            set1 = true;
+            click();
+            Audio.play("audio/" + slug_of(who_at(card1)) + ".wav", 0.7);
+            p1().ready_up();
+            mark();
+        } else if yes2 && !set2 && mode != Mode.Story {
+            if card2 == ANYBODY { card2 = Random.int(0.0, ANYBODY - 1.0); stand(2.0); }
+            set2 = true;
+            click();
+            Audio.play("audio/" + slug_of(who_at(card2)) + ".wav", 0.7);
+            p2().ready_up();
+            mark();
+        }
+        if set1 && (set2 || mode == Mode.Story) { settle = 0.8; }
+    }
+
+    fn start_match() {
+        who1 = who_at(card1);
+        if mode == Mode.Story {
+            // Everybody else first; then whoever you are, on the wrong side.
+            ladder = [];
+            for i in 0..FIGHTERS { if i != card1 { ladder.push(i); } }
+            ladder.push(card1);
+            rung = 0.0;
+            next_rung();
+        } else {
+            who2 = who_at(card2);
+            Cpu.level = level * 1.1 + 0.15;
+        }
+        leave(Screen.Versus);
+    }
+
+    fn next_rung() {
+        who2 = who_at(ladder[rung]);
+        Cpu.level = level * 0.85 + rung * 0.36;
+    }
+
+    // --- Face to face -------------------------------------------------------
+
+    fn open_versus() {
+        Shot.view = View.Versus;
+        p1().dress(who1, false);
+        p2().dress(who2, who1 == who2);
+        p1().show();
+        p2().show();
+        Ui.set_text(e("versus-name-1"), name_of(who1));
+        Ui.set_text(e("versus-name-2"), name_of(who2));
+        Ui.set_text(e("versus-line-1"), line_of(who1));
+        Ui.set_text(e("versus-line-2"), line_of(who2));
+        var where = "";
+        if mode == Mode.Story {
+            where = "BEDTIME " + (rung + 1.0) + " OF 5";
+            if rung == 4.0 { where = "ONE LAST DREAM"; }
+        }
+        if mode == Mode.Practice { where = "PRACTICE"; }
+        Ui.set_text(e("versus-where"), where);
+        Audio.play("audio/versus.wav", 0.8);
+    }
+
+    // --- The match ----------------------------------------------------------
+
+    fn open_match() {
+        play("audio/fight.ogg");
+        Shot.view = View.Fight;
+        p1().dress(who1, false);
+        p2().dress(who2, who1 == who2);
+        Fight.practice = mode == Mode.Practice;
+        p1().giggle = 0.0;
+        p2().giggle = 0.0;
+        if mode == Mode.Duo {
+            p1().drive(Driver.One);
+            p2().drive(Driver.Two);
+        } else {
+            p1().drive(Driver.Solo);
+            p2().drive(Driver.Cpu);
+        }
+        for i in 0..FIGHTERS {
+            World.set_active(e("face-1-" + i), who_at(i) == who1);
+            World.set_active(e("face-2-" + i), who_at(i) == who2);
+        }
+        Ui.set_text(e("hud-name-1"), name_of(who1));
+        Ui.set_text(e("hud-name-2"), name_of(who2));
+        World.set_active(e("practice-tips"), Fight.practice);
+        World.set_active(e("hud-pause"), true);
+        wins1 = 0.0;
+        wins2 = 0.0;
+        round = 1.0;
+        new_round();
+    }
+
+    fn new_round() {
+        beat = Beat.Intro;
+        beat_time = 0.0;
+        step = 0.0;
+        time = ROUND_TIME;
+        shown_time = -1.0;
+        won = 0.0;
+        trail1 = 1.0;
+        trail2 = 1.0;
+        dim_to = 0.0;
+        Fight.live = false;
+        Shot.view = View.Fight;
+        p1().begin(-1.7, true);
+        p2().begin(1.7, true);
+        hush();
+        pips();
+        Ui.set_class(e("timer"), "late", false);
+        if Fight.practice { Ui.set_text(e("timer-text"), "--"); }
+    }
+
+    fn pips() {
+        for side in 1..3 {
+            for i in 0..WINS {
+                var have = wins1;
+                if side == 2.0 { have = wins2; }
+                Ui.set_class(e("pip-" + side + "-" + i), "won", i < have);
+            }
+        }
+    }
+
+    // Puts every shout away; `shout` puts one up.
+    fn hush() {
+        for name in ["round-1", "round-2", "round-3", "fight", "lights-out", "perfect", "time-up", "draw"] {
+            World.set_active(e("call-" + name), false);
+        }
+        World.set_active(e("super-1"), false);
+        World.set_active(e("super-2"), false);
+    }
+
+    fn shout(name: String) {
+        hush();
+        World.set_active(e("call-" + name), true);
+    }
+
+    // Freezes on impact, drags at a knockout, else runs.
+    fn time_flow(dt: number) {
+        if Fight.paused { Fight.flow = 0.0; return; }
+        if Fight.freeze > 0.0 {
+            Fight.freeze -= dt;
+            Fight.flow = 0.0;
+            return;
+        }
+        Fight.flow = 1.0;
+        if Fight.slow > 0.0 {
+            Fight.slow -= dt;
+            Fight.flow = 0.2;
+        }
+    }
+
+    fn fighting(dt: number) {
+        if pausing() { return; }
+        beat_time += dt;
+        hud(dt);
+        match beat {
+            Beat.Intro => {
+                if step == 0.0 && beat_time > 0.35 {
+                    step = 1.0;
+                    if Fight.practice { step = 3.0; Fight.live = true; beat = Beat.Play; return; }
+                    if wins1 == 1.0 && wins2 == 1.0 { shout("round-3"); } else if round == 1.0 { shout("round-1"); } else { shout("round-2"); }
+                    Audio.play("audio/round.wav", 0.8);
+                }
+                if step == 1.0 && beat_time > 1.65 { step = 2.0; shout("fight"); Audio.play("audio/bell.wav", 0.9); }
+                if step == 2.0 && beat_time > 1.95 { step = 3.0; Fight.live = true; beat = Beat.Play; beat_time = 0.0; }
+            }
+            Beat.Play => {
+                if step == 3.0 && beat_time > 0.55 { step = 4.0; hush(); }
+                if Fight.practice { heal(dt); return; }
+                time -= dt * Fight.flow;
+                if time <= 0.0 { time = 0.0; time_up(); }
+            }
+            Beat.Over => { over(); }
+            Beat.Rest => { }
+        }
+    }
+
+    // Practice: once a string is over, everybody feels fine again.
+    fn heal(dt: number) {
+        for f in [p1(), p2()] {
+            if f.act == Act.Ready && f.t > 0.7 { f.hp = min(f.body.hp, f.hp + dt * 90.0); }
+        }
+        p1().giggle = min(100.0, p1().giggle + dt * 14.0);
+    }
+
+    on KnockedOut(side) {
+        if beat != Beat.Play { return; }
+        won = 3.0 - side;
+        finish();
+        Fight.slow = 1.15;
+        dim_to = 1.0;
+        Audio.play("audio/ko.wav", 1.0);
+    }
+
+    fn time_up() {
+        let a = p1().hp / p1().body.hp;
+        let b = p2().hp / p2().body.hp;
+        won = 0.0;
+        if a > b { won = 1.0; }
+        if b > a { won = 2.0; }
+        finish();
+        shout("time-up");
+        Audio.play("audio/bell.wav", 0.9);
+        step = 1.0;
+    }
+
+    fn finish() {
+        Fight.live = false;
+        beat = Beat.Over;
+        beat_time = 0.0;
+        step = 0.0;
+        if won == 1.0 { wins1 += 1.0; }
+        if won == 2.0 { wins2 += 1.0; }
+        if won == 0.0 { wins1 += 1.0; wins2 += 1.0; }
+        // A drawn decider goes to one more round.
+        if wins1 >= WINS && wins2 >= WINS { wins1 = 1.0; wins2 = 1.0; }
+        p1().drive(Driver.Nobody);
+        p2().drive(Driver.Nobody);
+    }
+
+    fn winner() -> Fighter { if won == 2.0 { return p2(); } return p1(); }
+
+    fn over() {
+        if step == 0.0 && beat_time > 0.35 { step = 1.0; shout("lights-out"); }
+        if step == 1.0 && beat_time > 2.1 {
+            step = 2.0;
+            pips();
+            if won == 0.0 { shout("draw"); }
+            else {
+                winner().cheer();
+                Shot.winner = won;
+                Audio.play("audio/cheer.wav", 0.7);
+                dim_to = 0.35;
+                if winner().hp >= winner().body.hp { shout("perfect"); } else { hush(); }
+            }
+        }
+        if step == 2.0 && beat_time > 3.9 {
+            step = 3.0;
+            if wins1 >= WINS || wins2 >= WINS {
+                beat = Beat.Rest;
+                enter(Screen.Result);
+            } else {
+                round += 1.0;
+                if mode == Mode.Duo { p1().drive(Driver.One); p2().drive(Driver.Two); }
+                else { p1().drive(Driver.Solo); p2().drive(Driver.Cpu); }
+                new_round();
+            }
+        }
+    }
+
+    on SuperStarted(side) {
+        hush();
+        let f = Fighter.on(e("p" + side));
+        Ui.set_text(e("super-name-" + side), super_of(f.who));
+        World.set_active(e("super-" + side), true);
+        super_hold = 1.1;
+    }
+    var super_hold: number = 0.0;
+
+    fn hud(dt: number) {
+        let a = p1();
+        let b = p2();
+        let h1 = a.hp / a.body.hp;
+        let h2 = b.hp / b.body.hp;
+        Ui.set_fill(e("health-1"), h1);
+        Ui.set_fill(e("health-2"), h2);
+        // What was just lost hangs on, pale, until the string is over.
+        if a.act == Act.Ready || a.out { trail1 = max(h1, trail1 - dt * 0.55); }
+        if b.act == Act.Ready || b.out { trail2 = max(h2, trail2 - dt * 0.55); }
+        trail1 = max(trail1, h1);
+        trail2 = max(trail2, h2);
+        Ui.set_fill(e("trail-1"), trail1);
+        Ui.set_fill(e("trail-2"), trail2);
+        Ui.set_fill(e("giggle-1"), a.giggle / 100.0);
+        Ui.set_fill(e("giggle-2"), b.giggle / 100.0);
+        Ui.set_class(e("meter-1"), "full", a.giggle >= 100.0);
+        Ui.set_class(e("meter-2"), "full", b.giggle >= 100.0);
+        for side in 1..3 {
+            var full = a.giggle >= 100.0;
+            if side == 2.0 { full = b.giggle >= 100.0; }
+            World.set_active(e("meter-word-" + side), !full);
+            World.set_active(e("meter-go-" + side), full);
+        }
+        Ui.set_class(e("touch-3"), "full", a.giggle >= 100.0);
+        Ui.set_class(e("bar-1"), "weak", h1 < 0.25);
+        Ui.set_class(e("bar-2"), "weak", h2 < 0.25);
+        if !Fight.practice {
+            let whole = ceil(time);
+            if whole != shown_time {
+                shown_time = whole;
+                Ui.set_text(e("timer-text"), "" + whole);
+                Ui.set_class(e("timer"), "late", whole <= 10.0);
+                if whole <= 10.0 && whole > 0.0 && Fight.live { Audio.play("audio/tick.wav", 0.5); }
+            }
+        }
+        // The count belongs to whoever is doing the hitting.
+        combo_hold1 -= dt;
+        combo_hold2 -= dt;
+        if b.taken != combo1 && b.taken >= 2.0 { combo1 = b.taken; combo_hold1 = 1.0; count(1.0, b); }
+        if a.taken != combo2 && a.taken >= 2.0 { combo2 = a.taken; combo_hold2 = 1.0; count(2.0, a); }
+        if b.taken < 2.0 { combo1 = b.taken; }
+        if a.taken < 2.0 { combo2 = a.taken; }
+        World.set_active(e("combo-1"), combo_hold1 > 0.0);
+        World.set_active(e("combo-2"), combo_hold2 > 0.0);
+        if super_hold > 0.0 {
+            super_hold -= dt;
+            if super_hold <= 0.0 { World.set_active(e("super-1"), false); World.set_active(e("super-2"), false); }
+        }
+    }
+
+    fn count(side: number, victim: Fighter) {
+        Ui.set_text(e("combo-count-" + side), "" + victim.taken);
+        var word = "NICE!";
+        if victim.taken >= 4.0 { word = "WALLOP!"; }
+        if victim.taken >= 7.0 { word = "FLUFFTASTIC!"; }
+        if victim.taken >= 11.0 { word = "PILLOWGEDDON!"; }
+        Ui.set_text(e("combo-word-" + side), word);
+    }
+
+    // --- Pause --------------------------------------------------------------
+
+    fn pausing() -> bool {
+        if !Fight.paused {
+            if pressed("Escape") || pressed("P") || pad("start") || Ui.is_pressed(e("hud-pause")) {
+                Fight.paused = true;
+                choice = 0.0;
+                World.set_active(e("screen-pause"), true);
+                pick("pause-row-", 3.0);
+                click();
+                return true;
+            }
+            return false;
+        }
+        let n = pick("pause-row-", 3.0);
+        if back || n == 0.0 { resume(); return true; }
+        if n == 1.0 { resume(); wins1 = 0.0; wins2 = 0.0; round = 1.0; p1().giggle = 0.0; p2().giggle = 0.0; new_round(); return true; }
+        if n == 2.0 { Fight.paused = false; World.set_active(e("screen-pause"), false); Fight.live = false; leave(Screen.Menu); return true; }
+        return true;
+    }
+
+    fn resume() {
+        Fight.paused = false;
+        World.set_active(e("screen-pause"), false);
+        click();
+    }
+
+    // Runs a column of buttons: gives the one chosen this frame, or -1.
+    fn pick(prefix: String, many: number) -> number {
+        let was = choice;
+        if up { choice = (choice + many - 1.0) % many; }
+        if down { choice = (choice + 1.0) % many; }
+        var chosen = -1.0;
+        for i in 0..many {
+            let r = e(prefix + i);
+            if Ui.is_hovered(r) && Pointer.delta.length > 0.0 { choice = i; }
+            if Ui.is_pressed(r) { choice = i; chosen = i; }
+        }
+        if choice != was { tick(); }
+        for i in 0..many { Ui.set_class(e(prefix + i), "on", i == choice); }
+        if ok { chosen = choice; }
+        return chosen;
+    }
+
+    // --- Afterwards ---------------------------------------------------------
+
+    fn open_result() {
+        Shot.view = View.Winner;
+        Shot.cut = false;
+        choice = 0.0;
+        dim_to = 0.35;
+        let f = winner();
+        Ui.set_text(e("result-name"), name_of(f.who));
+        Ui.set_text(e("result-quote"), quote_of(f.who));
+        var first = "REMATCH";
+        if mode == Mode.Story { if won == 1.0 { first = "NEXT FIGHT"; } else { first = "TRY AGAIN"; } }
+        if mode == Mode.Story && won == 1.0 && rung == 4.0 { first = "GOOD NIGHT"; }
+        Ui.set_text(e("result-label-0"), first);
+        pick("result-row-", 3.0);
+        play("audio/select.ogg");
+        Audio.play("audio/win.wav", 0.9);
+    }
+
+    fn result() {
+        if clock < 0.5 { return; }
+        let n = pick("result-row-", 3.0);
+        if n < 0.0 { return; }
+        click();
+        if n == 1.0 { leave(Screen.Select); return; }
+        if n == 2.0 { leave(Screen.Menu); return; }
+        if mode == Mode.Story && won == 1.0 {
+            rung += 1.0;
+            if rung >= FIGHTERS { leave(Screen.Ending); return; }
+            next_rung();
+        }
+        if mode == Mode.Story { leave(Screen.Versus); } else { leave(Screen.Fight); }
+    }
+
+    fn open_ending() {
+        Shot.view = View.Winner;
+        Shot.winner = 1.0;
+        p1().dress(who1, false);
+        p1().begin(-0.4, true);
+        p2().begin(1.7, true);
+        p1().sleepy();
+        p2().sleepy();
+        dim_to = 0.8;
+        play("audio/menu.ogg");
+        Ui.set_text(e("ending-line"), name_of(who1) + " won every fight and fell asleep in the feathers.");
+        Save.set_flag("finished-" + slug_of(who1), true);
+    }
+
+    // The room goes down to its fairy lights.
+    fn lamps() {
+        let day = 1.0 - dim * 0.8;
+        World.find("sun").light.intensity = 1.9 * day;
+        World.find("window-light").light.intensity = 3.0 * day;
+        World.find("bed-light").light.intensity = 2.4 * (1.0 - dim * 0.5);
+        World.find("environment").environment.ambient_intensity = 0.36 * (1.0 - dim * 0.5);
+    }
+}

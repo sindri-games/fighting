@@ -1,0 +1,108 @@
+// Keeps both fighters in the picture, leans in on the big moments, and
+// stands where each screen wants it.
+
+enum View { Title, Menu, Stage, Versus, Fight, Winner }
+
+state Shot {
+    var view = View.Title;
+    // Straight there, rather than easing across the room.
+    var cut: bool = true;
+    var winner: number = 1.0;
+}
+
+// The painted stage fighters are chosen on, far out of the bedroom.
+shared const STAGE_X: number = 60.0;
+shared const STAND: number = 2.35;
+
+script CameraRig {
+    var x: number = 0.0;
+    var y: number = 1.6;
+    var z: number = 9.0;
+    var pitch: number = -4.0;
+    var yaw: number = 0.0;
+    var clock: number = 0.0;
+    var push: number = 0.0;
+    var jolt: number = 0.0;
+    var jolt_way: number = 1.0;
+
+    on Struck(x, y, weight, result, face) {
+        if result == 1.0 { jolt = max(jolt, weight * 0.4); } else { jolt = max(jolt, weight); }
+        jolt_way = face;
+        if weight > 0.6 && result != 1.0 { push = max(push, weight * 0.5); }
+    }
+
+    fn update(dt: number) {
+        clock += dt;
+        var tx = 0.0;
+        var ty = 1.6;
+        var tz = 9.0;
+        var tp = -4.0;
+        var tw = 0.0;
+        var rate = 5.0;
+        let aspect = max(0.6, Viewport.aspect);
+        // How far back to stand for this many metres to fit across.
+        let across = 0.48 * aspect;
+        match Shot.view {
+            View.Title => {
+                tx = sin(clock * 0.22) * 0.9;
+                ty = 1.85 + sin(clock * 0.31) * 0.12;
+                tz = max(9.2, 8.4 / across);
+                tw = tx * 3.4;
+                tp = -1.0;
+            }
+            View.Menu => {
+                tx = -1.35 * min(1.0, aspect / 1.6) + sin(clock * 0.22) * 0.25;
+                ty = 1.35;
+                tz = 7.4;
+                tw = -3.0;
+                tp = -2.0;
+            }
+            View.Stage | View.Versus => {
+                tx = STAGE_X;
+                ty = 0.98;
+                tz = max(8.0, 7.7 / across);
+                tp = -2.5;
+                if Shot.view == View.Versus { ty = 0.8; tz = max(6.6, 6.9 / across); tp = 0.0; }
+            }
+            View.Fight => {
+                let gap = abs(Fight.x1 - Fight.x2);
+                tx = (Fight.x1 + Fight.x2) * 0.5;
+                tz = clamp((gap + 3.5) / across, 7.9, 11.0);
+                let edge = max(0.0, 5.4 - tz * across * 0.5);
+                tx = clamp(tx, -edge, edge);
+                ty = 1.56 + (tz - 7.9) * 0.1 + max(Fight.y1, Fight.y2) * 0.16;
+                tp = -2.6;
+                rate = 7.0;
+                if Fight.star > 0.0 {
+                    if Fight.star == 1.0 { tx = Fight.x1 + 0.5; tw = 13.0; } else { tx = Fight.x2 - 0.5; tw = -13.0; }
+                    tx += tw * 0.06;
+                    ty = 1.05;
+                    tz = 4.9;
+                    tp = 3.0;
+                    rate = 12.0;
+                }
+            }
+            View.Winner => {
+                if Shot.winner == 1.0 { tx = Fight.x1; } else { tx = Fight.x2; }
+                tx = clamp(tx + 0.75, -2.6, 3.4) + sin(clock * 0.4) * 0.15;
+                ty = 1.25;
+                tz = 6.2;
+                tp = -1.0;
+                rate = 2.6;
+            }
+        }
+        if Shot.cut { rate = 1000.0; Shot.cut = false; push = 0.0; jolt = 0.0; }
+        let ease = 1.0 - exp(-dt * rate);
+        x += (tx - x) * ease;
+        y += (ty - y) * ease;
+        z += (tz - z) * ease;
+        yaw += (tw - yaw) * ease;
+        pitch += (tp - pitch) * ease;
+        push *= exp(-dt * 6.0);
+        jolt *= exp(-dt * 9.0);
+        let buzz = jolt * jolt * 0.16;
+        this.transform.position = Vec3(x + sin(clock * 71.0) * buzz + jolt_way * jolt * 0.03,
+            y + sin(clock * 83.0 + 1.0) * buzz, z - push * 0.9);
+        this.transform.rotation = turned(pitch, yaw, sin(clock * 47.0) * buzz * 7.0);
+    }
+}

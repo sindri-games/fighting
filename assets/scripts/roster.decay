@@ -1,0 +1,131 @@
+// Who can fight, what each of them is like, and every move they have.
+// Distances are metres, times seconds, speeds metres a second.
+
+enum Who { Agnes, Amund, Dad, Teddy, Rex }
+
+shared const FIGHTERS: number = 5.0;
+
+struct Body {
+    hp: number, walk: number, jump: number, power: number,
+    // Longer wind-ups and recoveries above 1.
+    slow: number,
+    // Added to every move's reach.
+    arm: number,
+    half: number, tall: number,
+    // How high the hips stand.
+    hip: number
+}
+
+enum Kind { Rest, Light, Slap, Smash, Poke, Lift, Air, Dive, Special, Super }
+
+// Mid is blocked standing or crouched, Low only crouched, Over only
+// standing. Nothing blocks a grab.
+enum Level { Mid, Low, Over, Grab }
+
+struct Move {
+    wind: number, live: number, rest: number,
+    damage: number, reach: number,
+    // The heights it sweeps, from the attacker's feet.
+    low: number, high: number,
+    level: Level,
+    push: number, loft: number, stun: number,
+    back: Pose, hit: Pose,
+    // How far the swing carries the fighter forward.
+    step: number,
+    // 0 to 1: how hard it lands, for the noise, the shake and the feathers.
+    weight: number
+}
+
+shared fn who_at(index: number) -> Who {
+    if index == 1.0 { return Who.Amund; }
+    if index == 2.0 { return Who.Dad; }
+    if index == 3.0 { return Who.Teddy; }
+    if index == 4.0 { return Who.Rex; }
+    return Who.Agnes;
+}
+
+shared fn slug_of(who: Who) -> String {
+    return match who { Who.Agnes => "agnes", Who.Amund => "amund", Who.Dad => "dad", Who.Teddy => "teddy", Who.Rex => "rex" };
+}
+
+shared fn body_of(who: Who) -> Body {
+    return match who {
+        Who.Agnes => Body(hp: 100.0, walk: 3.5, jump: 7.6, power: 0.88, slow: 0.88, arm: 0.0, half: 0.27, tall: 1.1, hip: 0.375),
+        Who.Amund => Body(hp: 104.0, walk: 3.2, jump: 7.4, power: 0.97, slow: 0.95, arm: 0.05, half: 0.29, tall: 1.28, hip: 0.47),
+        Who.Dad => Body(hp: 122.0, walk: 2.3, jump: 6.7, power: 1.22, slow: 1.18, arm: 0.42, half: 0.38, tall: 2.15, hip: 0.93),
+        Who.Teddy => Body(hp: 114.0, walk: 2.6, jump: 6.8, power: 1.08, slow: 1.04, arm: 0.08, half: 0.36, tall: 1.5, hip: 0.48),
+        Who.Rex => Body(hp: 106.0, walk: 2.9, jump: 7.2, power: 1.0, slow: 1.0, arm: 0.12, half: 0.36, tall: 1.6, hip: 0.62),
+    };
+}
+
+shared fn move_of(kind: Kind, who: Who) -> Move {
+    let b = body_of(who);
+    var m = match kind {
+        Kind.Slap => Move(wind: 0.08, live: 0.09, rest: 0.2, damage: 6.0, reach: 0.98, low: 0.45, high: 1.7, level: Level.Mid,
+            push: 2.4, loft: 0.0, stun: 0.34, back: Pose.SlapBack, hit: Pose.SlapHit, step: 1.9, weight: 0.3),
+        Kind.Smash => Move(wind: 0.25, live: 0.1, rest: 0.34, damage: 14.0, reach: 1.08, low: 0.0, high: 2.2, level: Level.Over,
+            push: 5.2, loft: 3.6, stun: 0.5, back: Pose.SmashBack, hit: Pose.SmashHit, step: 2.6, weight: 0.75),
+        Kind.Poke => Move(wind: 0.07, live: 0.08, rest: 0.17, damage: 4.0, reach: 0.9, low: 0.0, high: 0.5, level: Level.Low,
+            push: 1.8, loft: 0.0, stun: 0.29, back: Pose.PokeBack, hit: Pose.PokeHit, step: 0.7, weight: 0.2),
+        Kind.Lift => Move(wind: 0.14, live: 0.12, rest: 0.36, damage: 10.0, reach: 0.92, low: 0.2, high: 2.7, level: Level.Mid,
+            push: 1.3, loft: 7.0, stun: 0.5, back: Pose.LiftBack, hit: Pose.LiftHit, step: 1.2, weight: 0.6),
+        Kind.Air => Move(wind: 0.07, live: 0.16, rest: 0.14, damage: 7.0, reach: 0.92, low: -0.6, high: 1.3, level: Level.Over,
+            push: 2.2, loft: 0.0, stun: 0.38, back: Pose.AirBack, hit: Pose.AirHit, step: 0.0, weight: 0.35),
+        Kind.Dive => Move(wind: 0.16, live: 0.2, rest: 0.2, damage: 12.0, reach: 0.9, low: -0.9, high: 1.2, level: Level.Over,
+            push: 3.8, loft: 2.8, stun: 0.46, back: Pose.DiveBack, hit: Pose.DiveHit, step: 0.0, weight: 0.65),
+        _ => Move(wind: 0.06, live: 0.08, rest: 0.16, damage: 5.0, reach: 0.95, low: 0.2, high: 1.6, level: Level.Mid,
+            push: 1.6, loft: 0.0, stun: 0.3, back: Pose.JabBack, hit: Pose.JabHit, step: 1.5, weight: 0.2),
+    };
+    if kind == Kind.Special {
+        m = match who {
+            // Zoomies: a spinning run that goes right through people.
+            Who.Agnes => Move(wind: 0.14, live: 0.46, rest: 0.26, damage: 6.0, reach: 0.62, low: 0.0, high: 1.2, level: Level.Mid,
+                push: 1.4, loft: 2.2, stun: 0.4, back: Pose.Crouch, hit: Pose.Spin, step: 0.0, weight: 0.35),
+            // Boo: gone in a puff, and then behind you.
+            Who.Amund => Move(wind: 0.3, live: 0.12, rest: 0.32, damage: 11.0, reach: 1.0, low: 0.0, high: 1.8, level: Level.Mid,
+                push: 3.4, loft: 3.0, stun: 0.45, back: Pose.Crouch, hit: Pose.SlapHit, step: 0.6, weight: 0.55),
+            // Belly flop: up, over, and all of him down at once.
+            Who.Dad => Move(wind: 0.2, live: 1.4, rest: 0.5, damage: 19.0, reach: 0.75, low: -0.3, high: 0.9, level: Level.Over,
+                push: 4.2, loft: 4.6, stun: 0.6, back: Pose.Crouch, hit: Pose.Flop, step: 0.0, weight: 1.0),
+            // Bear hug: no use blocking it.
+            Who.Teddy => Move(wind: 0.24, live: 0.12, rest: 0.42, damage: 6.0, reach: 0.66, low: 0.0, high: 1.6, level: Level.Grab,
+                push: 5.4, loft: 4.4, stun: 0.6, back: Pose.Arms, hit: Pose.Squeeze, step: 3.4, weight: 0.5),
+            // Fetch: the beach ball, thrown.
+            Who.Rex => Move(wind: 0.26, live: 0.06, rest: 0.32, damage: 9.0, reach: 0.0, low: 0.0, high: 0.0, level: Level.Mid,
+                push: 3.6, loft: 2.4, stun: 0.42, back: Pose.SmashBack, hit: Pose.SmashHit, step: 0.0, weight: 0.5),
+        };
+    }
+    if kind == Kind.Super {
+        m = Move(wind: 0.06, live: 0.4, rest: 0.4, damage: 4.0, reach: 0.7, low: 0.0, high: 2.4, level: Level.Mid,
+            push: 7.0, loft: 6.4, stun: 0.8, back: Pose.Dash, hit: Pose.Dash, step: 0.0, weight: 1.0);
+    }
+    m.wind *= b.slow;
+    if kind != Kind.Special { m.rest *= b.slow; }
+    m.damage *= b.power;
+    if m.reach > 0.0 { m.reach += b.arm; }
+    return m;
+}
+
+shared fn name_of(who: Who) -> String {
+    return match who { Who.Agnes => "AGNES", Who.Amund => "AMUND", Who.Dad => "DAD", Who.Teddy => "TEDDY", Who.Rex => "REX" };
+}
+shared fn line_of(who: Who) -> String {
+    return match who {
+        Who.Agnes => "Two years old. Not tired.", Who.Amund => "Five more minutes. Please!", Who.Dad => "Has work in the morning.",
+        Who.Teddy => "Hugs first, asks later.", Who.Rex => "Extinct? Says who?",
+    };
+}
+shared fn special_of(who: Who) -> String {
+    return match who { Who.Agnes => "ZOOMIES", Who.Amund => "BOO!", Who.Dad => "BELLY FLOP", Who.Teddy => "BEAR HUG", Who.Rex => "FETCH!" };
+}
+shared fn super_of(who: Who) -> String {
+    return match who {
+        Who.Agnes => "NO BEDTIME!", Who.Amund => "ONE MORE LEVEL!", Who.Dad => "BECAUSE I SAID SO!", Who.Teddy => "STUFFING STORM!", Who.Rex => "TANTRUM REX!",
+    };
+}
+shared fn quote_of(who: Who) -> String {
+    return match who {
+        Who.Agnes => "\"Again! Again!\"", Who.Amund => "\"Ha! Did you see that?\"", Who.Dad => "\"Right. Teeth. Now.\"",
+        Who.Teddy => "\"There, there. Sleep tight.\"", Who.Rex => "\"Rawr means good night.\"",
+    };
+}

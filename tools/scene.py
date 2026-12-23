@@ -1,12 +1,14 @@
-"""Lays out the bedroom, the lights and the two jointed fighters.
+"""Lays out the bedroom, the lights, every fighter for each side, and the screens.
 
-    python3 tools/scene.py [pose]
+    python3 tools/scene.py
 """
 import json
 import math
 import pathlib
-import random
-import sys
+import re
+
+import poses
+from poses import pose
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 
@@ -25,13 +27,23 @@ def quat(degrees):
 
 def entity(id, components, at=(0, 0, 0), turn=(0, 0, 0), scale=1.0, parent=None):
     scale = (scale,) * 3 if isinstance(scale, (int, float)) else scale
-    e = {"id": id, "name": id.replace("-", " ").title()}
+    e = {"id": id, "name": id}
     if parent:
         e["parent"] = parent
     e["transform_3d"] = {"position": [round(v, 5) for v in at], "rotation": [round(v, 6) for v in quat(turn)],
                          "scale": list(scale)}
     e["components"] = components
     return e
+
+
+FIGHTERS = ("agnes", "amund", "dad", "teddy", "rex")
+
+
+def script(name, source, **properties):
+    payload = {"script": name, "source": f"scripts/{source}.decay"}
+    if properties:
+        payload["properties"] = properties
+    return {"sindri.script": payload}
 
 
 def model(name):
@@ -41,79 +53,46 @@ def model(name):
 # Where each joint sits in the part above it.
 JOINTS = {
     "agnes": {"hip": 0.375, "body": 0.06, "neck": 0.37, "shoulder": (0.0, 0.32, 0.185), "elbow": -0.15,
-              "leg": (0.0, -0.045, 0.1), "knee": -0.12, "grip": (0.05, -0.2, 0.0), "hold": (0.02, -0.29, 0)},
+              "leg": (0.0, -0.045, 0.1), "knee": -0.12, "grip": (0.03, -0.2, 0.0)},
     "dad": {"hip": 0.93, "body": 0.1, "neck": 0.8, "shoulder": (0.0, 0.6, 0.4), "elbow": -0.3,
-            "leg": (0.0, -0.08, 0.15), "knee": -0.36, "grip": (0.07, -0.4, 0.0), "hold": (0.02, -0.42, 0)},
+            "leg": (0.0, -0.08, 0.15), "knee": -0.36, "grip": (0.05, -0.4, 0.0)},
+    "amund": {"hip": 0.47, "body": 0.06, "neck": 0.435, "shoulder": (0.0, 0.375, 0.2), "elbow": -0.17,
+              "leg": (0.0, -0.05, 0.105), "knee": -0.16, "grip": (0.03, -0.21, 0.0)},
+    "teddy": {"hip": 0.48, "body": 0.1, "neck": 0.5, "shoulder": (0.02, 0.42, 0.32), "elbow": -0.19,
+              "leg": (0.02, -0.06, 0.18), "knee": -0.16, "grip": (0.04, -0.25, 0.0)},
+    "rex": {"hip": 0.62, "body": 0.12, "neck": 0.55, "shoulder": (0.08, 0.42, 0.22), "elbow": -0.16,
+            "leg": (0.0, -0.09, 0.17), "knee": -0.18, "grip": (0.05, -0.2, 0.0)},
 }
 
 
-def fighter(who, at, yaw, pose):
-    """The parts of a fighter, hung joint from joint. `pose` turns each."""
+def fighter(id, who, alt, at, yaw, p, mood="", parent=None):
+    """The parts of a fighter, hung joint from joint, standing in pose `p`."""
     j, e = JOINTS[who], []
-    p = lambda name, default=(0, 0, 0): pose.get(name, default)
-    drop = pose.get("lift", 0.0)
-    e.append(entity(who, {}, at, (0, yaw, 0)))
-    e.append(entity(f"{who}-hips", model(f"{who}-hips"), (0, j["hip"] + drop, 0), p("hips"), parent=who))
-    e.append(entity(f"{who}-body", model(f"{who}-body"), (0, j["body"], 0), p("body"), parent=f"{who}-hips"))
-    e.append(entity(f"{who}-head", model(f"{who}-head"), (0, j["neck"], 0), p("head"), parent=f"{who}-body"))
+    part = lambda name: model(f"{who}-{name}{alt}")
+    add = lambda *a, **k: e.append(entity(*a, **k))
+    add(id, {}, at, (0, yaw + p["spin"], 0), parent=parent)
+    lift = p["lift"] / 100 * j["hip"]
+    if p["lift"] <= -90:
+        lift = 0.2 - j["hip"]
+    add(f"{id}-hips", part("hips"), (0, j["hip"] + lift, 0), (0, 0, p["roll"] - p["hips"]), parent=id)
+    add(f"{id}-body", part("body"), (0, j["body"], 0), (0, p["twist"], -p["body"]), parent=f"{id}-hips")
+    for m in ("", "-hurt", "-sleep"):
+        add(f"{id}-head{m}", part(f"head{m}"), (0, j["neck"], 0), (0, p["turn"], -p["head"]), parent=f"{id}-body")
+        if m != mood:
+            e[-1]["disabled"] = True
     for side, s in (("l", -1), ("r", 1)):
         x, y, z = j["shoulder"]
-        e.append(entity(f"{who}-arm-{side}", model(f"{who}-arm"), (x, y, z * s), p(f"arm-{side}"), parent=f"{who}-body"))
-        e.append(entity(f"{who}-hand-{side}", model(f"{who}-hand"), (0, j["elbow"], 0), p(f"hand-{side}"),
-                        parent=f"{who}-arm-{side}"))
+        a, t, k = f"a{side}", f"t{side}", f"k{side}"
+        add(f"{id}-arm-{side}", part("arm"), (x, y, z * s), (-s * p[a + "o"], 0, p[a]), parent=f"{id}-body")
+        add(f"{id}-hand-{side}", part("hand"), (0, j["elbow"], 0), (0, 0, p[a + "e"]), parent=f"{id}-arm-{side}")
         x, y, z = j["leg"]
-        e.append(entity(f"{who}-thigh-{side}", model(f"{who}-thigh"), (x, y, z * s), p(f"thigh-{side}"), parent=f"{who}-hips"))
-        e.append(entity(f"{who}-foot-{side}", model(f"{who}-foot"), (0, j["knee"], 0), p(f"foot-{side}"),
-                        parent=f"{who}-thigh-{side}"))
-    if "pillow-at" in pose:
-        e.append(entity(f"{who}-pillow", model(f"pillow-{who}"), pose["pillow-at"], p("pillow"), parent=who))
-    else:
-        gx, gy, gz = j["grip"]
-        hx, hy, hz = j["hold"]
-        e.append(entity(f"{who}-pillow", model(f"pillow-{who}"), (gx + hx, gy + hy, gz + hz), p("pillow", (0, 0, 90)),
-                        parent=f"{who}-hand-r"))
+        add(f"{id}-thigh-{side}", part("thigh"), (x, y, z * s), (-s * p[t + "o"], 0, p[t]), parent=f"{id}-hips")
+        add(f"{id}-foot-{side}", part("foot"), (0, j["knee"], 0), (0, 0, -p[k]), parent=f"{id}-thigh-{side}")
+    add(f"{id}-pillow", part("pillow"), j["grip"], (0, p["py"], p["pp"]), parent=f"{id}-hand-r")
     return e
 
 
-AGNES_READY = {"hips": (0, 0, -4), "body": (0, 14, -6), "head": (0, -8, 12), "arm-r": (-26, 0, -150), "hand-r": (0, 0, -34), "pillow": (0, 25, 60),
-               "arm-l": (-22, 0, 48), "hand-l": (0, 0, 60), "thigh-l": (-8, 0, 30), "foot-l": (0, 0, -22),
-               "thigh-r": (8, 0, -20), "foot-r": (0, 0, -12)}
-DAD_READY = {"lift": -0.07, "hips": (0, 0, -3), "body": (0, 12, -10), "head": (0, -6, 6), "arm-r": (-40, 0, 14), "hand-r": (0, 0, 84), "pillow": (0, 20, 30),
-             "arm-l": (-20, 0, 40), "hand-l": (0, 0, 75), "thigh-l": (-9, 0, 36), "foot-l": (0, 0, -34),
-             "thigh-r": (9, 0, -14), "foot-r": (0, 0, -24)}
-
-POSES = {
-    "ready": dict(agnes=((-1.25, 0.06, 0.5), -28, AGNES_READY), dad=((1.45, 0.06, 0.3), 208, DAD_READY),
-                  camera=((0, 1.75, 8.6), (-4.5, 0, 0), 27), feathers=6),
-    "wallop": dict(
-        agnes=((0.02, 1.02, 0.55), -14, {
-            "hips": (0, 0, -24), "body": (0, -30, -12), "head": (0, 22, 30), "arm-r": (6, 0, 96), "hand-r": (0, 0, 14),
-            "arm-l": (-50, 0, -70), "hand-l": (0, 0, 30), "thigh-l": (-12, 0, 80), "foot-l": (0, 0, -70),
-            "thigh-r": (12, 0, -44), "foot-r": (0, 0, -40), "pillow": (0, 62, 70)}),
-        dad=((1.15, 0.06, 0.2), 205, {
-            "lift": -0.06, "hips": (0, 0, 14), "body": (0, -22, 22), "head": (-12, -24, 26), "arm-r": (-70, 0, -40), "hand-r": (0, 0, 30),
-            "arm-l": (-78, 0, 30), "hand-l": (0, 0, 40), "thigh-l": (-8, 0, 40), "foot-l": (0, 0, -30),
-            "thigh-r": (12, 0, -28), "foot-r": (0, 0, -18), "pillow": (0, 30, 70)}),
-        camera=((0.35, 1.75, 6.6), (-3.0, 0, 3), 27), feathers=46),
-    "flop": dict(
-        agnes=((0.62, 0.52, 0.3), -62, {
-            "hips": (0, 0, 4), "body": (0, 0, 4), "head": (0, 0, 10), "arm-r": (-128, 0, 0), "hand-r": (-14, 0, 0),
-            "arm-l": (128, 0, 0), "hand-l": (16, 0, 0), "thigh-l": (-16, 0, 4), "foot-l": (0, 0, -6),
-            "thigh-r": (16, 0, -4), "foot-r": (0, 0, -6), "pillow": (0, 80, 60)}),
-        dad=((0.75, -0.62, 0.3), 180, {
-            "hips": (0, 0, 88), "body": (0, 0, 4), "head": (-46, 0, -8), "arm-r": (-88, 0, 10), "hand-r": (0, 0, 20),
-            "arm-l": (84, 0, 0), "hand-l": (0, 0, 24), "thigh-l": (-16, 0, 10), "foot-l": (0, 0, -34),
-            "thigh-r": (14, 0, 34), "foot-r": (0, 0, -62), "pillow-at": (-1.9, 0.86, -0.3), "pillow": (82, 0, 25)}),
-        camera=((0.2, 1.95, 6.8), (-8.0, 0, 0), 27), feathers=30),
-    "room": dict(agnes=((-1.6, 0.06, 0.5), -28, AGNES_READY), dad=((1.6, 0.06, 0.3), 208, DAD_READY),
-                 camera=((0, 2.3, 12.0), (-3.8, 0, 0), 27), feathers=10),
-    "faces": dict(agnes=((-0.62, 0.06, 0.6), -48, AGNES_READY), dad=((0.75, 0.06, 0.0), 228, DAD_READY),
-                  camera=((0.05, 1.5, 4.9), (-2.0, 0, 0), 27), feathers=0),
-}
-
-
-def scene(name):
-    pose = POSES[name]
+def lights():
     e = [entity("environment", {"sindri.environment": {
         "background": [0.12, 0.1, 0.24, 1.0], "ambient_color": [0.74, 0.62, 0.95], "ambient_intensity": 0.36,
         "ambient_occlusion": {"enabled": True, "strength": 0.6},
@@ -129,29 +108,58 @@ def scene(name):
                                                       "range": 5.0}}, (0, 2.4, -2.0)))
     e.append(entity("bed-light", {"sindri.light": {"kind": "point", "color": [1.0, 0.7, 0.4], "intensity": 2.4,
                                                    "range": 3.2}}, (-5.0, 2.3, -0.6)))
-    at, turn, fov = pose["camera"]
-    e.append(entity("world-camera", {"sindri.camera": {"projection": "perspective", "vertical_fov_degrees": fov,
-                                                       "near": 0.1, "far": 60}}, at, turn))
+    return e
+
+
+def off(entities):
+    entities[0]["disabled"] = True
+    return entities
+
+
+def scene():
+    from ui import screens
+    e = lights()
+    e.append(entity("world-camera", {"sindri.camera": {"projection": "perspective", "vertical_fov_degrees": 27,
+                                                       "near": 0.1, "far": 60},
+                                     **script("CameraRig", "camera")}, (0, 1.6, 9), (-4, 0, 0)))
     e.append(entity("room", model("room")))
-    for who in ("agnes", "dad"):
-        at, yaw, joints = pose[who]
-        e += fighter(who, at, yaw, joints)
-    rng = random.Random(7)
-    for i in range(pose["feathers"]):
-        if name == "wallop":
-            t, r = rng.uniform(0, math.tau), abs(rng.gauss(0, 0.75)) + 0.25
-            at = (0.6 + math.cos(t) * r, 1.95 + math.sin(t) * r * 0.75, 0.75 + rng.uniform(-0.5, 0.7))
-        elif rng.random() < 0.7:
-            at = (rng.uniform(-3, 3), 0.1, rng.uniform(-0.8, 1.6))
-        else:
-            at = (rng.uniform(-2.5, 2.5), rng.uniform(0.6, 2.6), rng.uniform(-0.8, 1.2))
-        flat = at[1] < 0.2
-        turn = (0, rng.uniform(0, 360), 0) if flat else tuple(rng.uniform(0, 360) for _ in range(3))
-        e.append(entity(f"feather-{i}", model("feather"), at, turn, rng.uniform(0.7, 1.25)))
-    return {"format_version": 10, "metadata": {"name": "Pillow Fight"}, "entities": e}
+    e.append(entity("showcase", model("showcase"), (60, 0, 0)))
+    for side, x, yaw in ((1, -1.4, -28), (2, 1.4, -152)):
+        e.append(entity(f"p{side}", script("Fighter", "fighter", side=side), (x, 0, 0.95)))
+        for who in FIGHTERS:
+            for alt in ("", "-alt")[:side]:
+                rig = fighter(f"p{side}-{who}{alt}", who, alt, (0, 0, 0), yaw, pose("Stand"), parent=f"p{side}")
+                e += rig if who == ("agnes", "dad")[side - 1] and not alt else off(rig)
+        e += off([entity(f"p{side}-ball", model("ball"))])
+    for name, many in (("feather", 44), ("puff", 12), ("spark", 5), ("shield", 5), ("ghost", 2)):
+        for i in range(many):
+            e += off([entity(f"{name}-{i}", model(name), (0, -5, 0))])
+    for id, name, source in (("brain", "Brain", "brain"), ("effects", "Effects", "effects"), ("game", "Bedtime", "game")):
+        e.append(entity(id, script(name, source)))
+    e += screens()
+    return {"format_version": 10, "metadata": {"name": "Family Fighter"}, "entities": e}
+
+
+SOUNDS = ("agnes", "amund", "dad", "teddy", "rex", "bell", "block", "boing", "cheer", "confirm", "dash", "flop", "hit", "hit-heavy",
+          "jump", "ko", "land", "move", "no", "perfect", "round", "squeak", "super", "thump", "tick", "versus", "whoosh",
+          "whoosh-heavy", "win", "wipe")
+SONGS = ("menu", "select", "fight")
+
+
+def main():
+    assets = ROOT / "assets"
+    (assets / "fighter.scene").write_text(json.dumps(scene(), indent=1) + "\n")
+    (assets / "scripts" / "poses.decay").write_text(poses.decay())
+    sheet = (ROOT / "tools" / "game.weave").read_text()
+    head, rules = sheet.split("*/\n", 1)
+    rules = re.sub(r"(-?[\d.]+)q\b", lambda m: f"{float(m[1]) / 7.2:.5g}vh", rules)
+    (assets / "ui" / "game.weave").write_text("/* Written by tools/scene.py from tools/game.weave; change it there. */\n" + rules)
+    # What the scene does not name: the stylesheet, and sounds played by name.
+    include = ["ui/game.weave", *(f"audio/{n}.wav" for n in SOUNDS), *(f"audio/{n}.ogg" for n in SONGS)]
+    (ROOT / "sindri.toml").write_text(
+        'format_version = 1\n\n[project]\nname = "Family Fighter"\nmain_scene = "assets/fighter.scene"\n\n'
+        "[assets]\ninclude = [\n" + "".join(f'    "{n}",\n' for n in include) + "]\n")
 
 
 if __name__ == "__main__":
-    which = sys.argv[1] if len(sys.argv) > 1 else "ready"
-    target = pathlib.Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / "assets" / "main.scene.json"
-    target.write_text(json.dumps(scene(which), indent=1) + "\n")
+    main()

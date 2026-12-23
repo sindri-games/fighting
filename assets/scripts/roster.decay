@@ -16,6 +16,63 @@ struct Body {
     hip: number
 }
 
+// What a pillow does to its owner's swings. The specials and supers are the
+// fighter's own and stay as they are.
+struct Pillow {
+    // Multiplies the wind-up and the recovery, and the damage.
+    slow: number, power: number,
+    // Added to the reach, in metres.
+    arm: number,
+    // Multiplies how far it sends people, and how fast giggles come.
+    push: number, giggle: number,
+    // Multiplies what gets through a guard, and how long a perfect one lasts.
+    leak: number, ready: number
+}
+
+shared const PILLOWS: number = 6.0;
+shared const OUTFITS: number = 3.0;
+
+shared fn pillow_of(index: number) -> Pillow {
+    if index == 1.0 { return Pillow(slow: 1.15, power: 0.96, arm: 0.26, push: 1.0, giggle: 1.0, leak: 1.0, ready: 1.0); }
+    if index == 2.0 { return Pillow(slow: 0.82, power: 0.89, arm: -0.08, push: 0.85, giggle: 1.0, leak: 1.0, ready: 1.0); }
+    if index == 3.0 { return Pillow(slow: 1.28, power: 1.23, arm: 0.1, push: 1.4, giggle: 1.0, leak: 1.0, ready: 1.0); }
+    if index == 4.0 { return Pillow(slow: 0.98, power: 0.95, arm: 0.0, push: 1.0, giggle: 1.0, leak: 0.25, ready: 1.75); }
+    if index == 5.0 { return Pillow(slow: 1.0, power: 0.85, arm: 0.0, push: 1.0, giggle: 1.4, leak: 1.0, ready: 1.0); }
+    return Pillow(slow: 1.0, power: 1.0, arm: 0.0, push: 1.0, giggle: 1.0, leak: 1.0, ready: 1.0);
+}
+
+shared fn pillow_slug(index: number) -> String {
+    let slugs = ["pillow", "bolster", "cushion", "giant", "donut", "star"];
+    return slugs[index];
+}
+shared fn pillow_name(index: number) -> String {
+    let names = ["CLASSIC", "BOLSTER", "CUSHION", "GIANT", "DONUT", "STAR"];
+    return names[index];
+}
+shared fn pillow_line(index: number) -> String {
+    let lines = ["Good at everything.", "Longest reach. Slow to swing.", "Quick and short.", "Sends them flying. Slow.",
+        "Hides you well. Hits softly.", "Soft hits, sooner supers."];
+    return lines[index];
+}
+
+shared fn outfit_slug(index: number) -> String {
+    let slugs = ["", "-alt", "-fun"];
+    return slugs[index];
+}
+shared fn outfit_name(who: Who, index: number) -> String {
+    let names = match who {
+        Who.Agnes => ["DUNGAREES", "GRAPE", "BUSY BEE"], Who.Amund => ["SPOOKY", "TARTAN", "SNOW DAY"],
+        Who.Dad => ["BOMBER", "WEEKEND", "BATHROBE"], Who.Teddy => ["JUST FUR", "BLUEBERRY", "SUPER TED"],
+        Who.Rex => ["SCALES", "BUBBLEGUM", "PYJAMAS"],
+    };
+    return names[index];
+}
+
+// What each of them brings when nobody chooses for them.
+shared fn favourite(who: Who) -> number {
+    return match who { Who.Agnes => 5.0, Who.Amund => 2.0, Who.Dad => 3.0, Who.Teddy => 4.0, Who.Rex => 1.0 };
+}
+
 enum Kind { Rest, Light, Slap, Smash, Poke, Lift, Air, Dive, Special, Super }
 
 // Mid is blocked standing or crouched, Low only crouched, Over only
@@ -50,15 +107,15 @@ shared fn slug_of(who: Who) -> String {
 
 shared fn body_of(who: Who) -> Body {
     return match who {
-        Who.Agnes => Body(hp: 100.0, walk: 3.5, jump: 7.6, power: 0.88, slow: 0.88, arm: 0.0, half: 0.27, tall: 1.1, hip: 0.375),
-        Who.Amund => Body(hp: 104.0, walk: 3.2, jump: 7.4, power: 0.97, slow: 0.95, arm: 0.05, half: 0.29, tall: 1.28, hip: 0.47),
-        Who.Dad => Body(hp: 122.0, walk: 2.3, jump: 6.7, power: 1.22, slow: 1.18, arm: 0.42, half: 0.38, tall: 2.15, hip: 0.93),
-        Who.Teddy => Body(hp: 114.0, walk: 2.6, jump: 6.8, power: 1.08, slow: 1.04, arm: 0.08, half: 0.36, tall: 1.5, hip: 0.48),
-        Who.Rex => Body(hp: 106.0, walk: 2.9, jump: 7.2, power: 1.0, slow: 1.0, arm: 0.12, half: 0.36, tall: 1.6, hip: 0.62),
+        Who.Agnes => Body(hp: 108.0, walk: 3.5, jump: 7.6, power: 0.98, slow: 0.88, arm: 0.0, half: 0.27, tall: 1.1, hip: 0.375),
+        Who.Amund => Body(hp: 108.0, walk: 3.2, jump: 7.4, power: 1.02, slow: 0.95, arm: 0.05, half: 0.29, tall: 1.28, hip: 0.47),
+        Who.Dad => Body(hp: 112.0, walk: 2.3, jump: 6.7, power: 1.1, slow: 1.2, arm: 0.42, half: 0.38, tall: 2.15, hip: 0.93),
+        Who.Teddy => Body(hp: 114.0, walk: 2.6, jump: 6.8, power: 1.1, slow: 1.04, arm: 0.08, half: 0.36, tall: 1.5, hip: 0.48),
+        Who.Rex => Body(hp: 109.0, walk: 2.9, jump: 7.2, power: 1.05, slow: 1.0, arm: 0.12, half: 0.36, tall: 1.6, hip: 0.62),
     };
 }
 
-shared fn move_of(kind: Kind, who: Who) -> Move {
+shared fn move_of(kind: Kind, who: Who, pillow: number) -> Move {
     let b = body_of(who);
     var m = match kind {
         Kind.Slap => Move(wind: 0.08, live: 0.09, rest: 0.2, damage: 6.0, reach: 0.98, low: 0.45, high: 1.7, level: Level.Mid,
@@ -98,6 +155,15 @@ shared fn move_of(kind: Kind, who: Who) -> Move {
     if kind == Kind.Super {
         m = Move(wind: 0.06, live: 0.4, rest: 0.4, damage: 4.0, reach: 0.7, low: 0.0, high: 2.4, level: Level.Mid,
             push: 7.0, loft: 6.4, stun: 0.8, back: Pose.Dash, hit: Pose.Dash, step: 0.0, weight: 1.0);
+    }
+    if kind != Kind.Special && kind != Kind.Super {
+        let p = pillow_of(pillow);
+        m.wind *= p.slow;
+        m.rest *= p.slow;
+        m.damage *= p.power;
+        m.reach += p.arm;
+        m.push *= p.push;
+        if m.loft > 0.0 && kind != Kind.Lift { m.loft *= 0.5 + p.push * 0.5; }
     }
     m.wind *= b.slow;
     if kind != Kind.Special { m.rest *= b.slow; }

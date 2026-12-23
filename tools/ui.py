@@ -99,6 +99,17 @@ def side_panel(s, side, root):
     row = s.box(f"stat-move-{side}", base, ("stat",), flow="row")
     s.text(f"stat-word-move-{side}", "SPECIAL", row, ("stat-word",), 106)
     s.text(f"side-move-{side}", "", row, ("stat-move",), 106)
+    # While dressing: a row to flip through each, and a button to be done.
+    for i, word in enumerate(("OUTFIT", "PILLOW")):
+        row = s.box(f"gear-{i}-{side}", base, ("gear",), 104, off=True, flow="row")
+        s.text(f"gear-word-{i}-{side}", word, row, ("stat-word",), 106)
+        for way, sign in (("prev", "<"), ("next", ">")):
+            if way == "next":
+                s.text(f"gear-name-{i}-{side}", "", row, ("gear-name",), 106)
+            s.box(f"gear-{way}-{i}-{side}", row, ("gear-way",), 105, button=f"{word} {sign}")
+            s.text(f"gear-sign-{way}-{i}-{side}", sign, f"gear-{way}-{i}-{side}", ("gear-sign",), 107)
+    s.image(f"gear-go-{side}", "row-on", root, ("side-ok", f"side-ok-{side}", "gear-go"), 140, sliced=True, off=True, button="Ready")
+    s.text(f"gear-go-word-{side}", "READY?", f"gear-go-{side}", ("side-ok-word",), 142)
     s.image(f"side-ok-{side}", "chip", root, ("side-ok",), 140, sliced=True, off=True)
     s.text(f"side-ok-word-{side}", "READY!", f"side-ok-{side}", ("side-ok-word",), 142)
     s.box(f"mystery-{side}", root, ("mystery",), off=True)

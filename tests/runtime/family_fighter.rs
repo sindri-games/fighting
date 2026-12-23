@@ -122,9 +122,19 @@ impl Game {
 
     /// Practice as the fighter on `card`, against Dad, who only stands there.
     fn practise(card: usize) -> Self {
+        Self::practise_with(card, 0)
+    }
+
+    /// The same, with the pillow `pillow` steps along the row.
+    fn practise_with(card: usize, pillow: usize) -> Self {
         let mut game = Self::open(WIDE);
         game.choose(3);
         for _ in 0..card {
+            game.tap(Key::D);
+        }
+        game.tap(Key::J);
+        game.tap(Key::S);
+        for _ in 0..pillow {
             game.tap(Key::D);
         }
         game.tap(Key::J);
@@ -133,6 +143,36 @@ impl Game {
         game.until("practice", 12.0, |g| g.screen() == "hud" && g.live());
         game.play(0.3);
         game
+    }
+
+    /// Yes to the fighter, to what it wears, and to the rival.
+    fn accept(&mut self) {
+        for _ in 0..3 {
+            self.tap(Key::J);
+            self.play(0.2);
+        }
+    }
+
+    /// Whether something of this name is in the world and switched on.
+    fn drawn_named(&self, name: &str) -> bool {
+        self.run
+            .world
+            .entities()
+            .any(|(id, data)| data.name.as_deref() == Some(name) && self.run.world.is_active(id))
+    }
+
+    /// Which outfit and pillow a side has in its hands, by what is drawn.
+    fn drawn(&self, side: u8, who: &str) -> (Vec<&'static str>, Vec<&'static str>) {
+        let outfits: Vec<_> = ["", "-alt", "-fun"]
+            .into_iter()
+            .filter(|o| self.drawn_named(&format!("p{side}-{who}{o}")))
+            .collect();
+        let rig = format!("p{side}-{who}{}", outfits.first().copied().unwrap_or(""));
+        let pillows = ["pillow", "bolster", "cushion", "giant", "donut", "star"]
+            .into_iter()
+            .filter(|p| self.drawn_named(&format!("{rig}-{p}")))
+            .collect();
+        (outfits, pillows)
     }
 
     /// The least health the other side shows in the next `seconds`.
@@ -194,18 +234,26 @@ fn everybody_can_be_chosen() {
     assert_eq!(game.text("side-name-1"), "AGNES", "the row goes round");
 }
 
-#[test]
-fn everybodys_special_and_super_land() {
+/// Everybody's move on `key` takes at least this much.
+fn everybody_lands(key: Key, least_loss: f64) {
     for card in 0..5 {
-        for (key, least_loss) in [(Key::L, 0.03), (Key::I, 0.2)] {
-            let mut game = Game::practise(card);
-            game.walk_up();
-            assert!(game.health(2) > 0.99, "nobody has been hit yet");
-            game.tap(key);
-            let lost = 1.0 - game.lowest(3.6);
-            assert!(lost > least_loss, "card {card} with {key:?} took {lost}");
-        }
+        let mut game = Game::practise(card);
+        game.walk_up();
+        assert!(game.health(2) > 0.99, "nobody has been hit yet");
+        game.tap(key);
+        let lost = 1.0 - game.lowest(3.6);
+        assert!(lost > least_loss, "card {card} with {key:?} took {lost}");
     }
+}
+
+#[test]
+fn everybodys_special_lands() {
+    everybody_lands(Key::L, 0.03);
+}
+
+#[test]
+fn everybodys_super_lands() {
+    everybody_lands(Key::I, 0.2);
 }
 
 #[test]
@@ -232,8 +280,10 @@ fn a_guard_stops_what_would_have_landed() {
     let swing = |guard: bool| {
         let mut game = Game::open(WIDE);
         game.choose(2);
-        game.tap(Key::F);
-        game.tap(Key::J);
+        for _ in 0..2 {
+            game.tap(Key::F);
+            game.tap(Key::J);
+        }
         game.until("the fight", 14.0, Game::live);
         game.walk_up();
         if guard {
@@ -253,9 +303,7 @@ fn a_guard_stops_what_would_have_landed() {
 fn the_computer_beats_somebody_who_never_swings() {
     let mut game = Game::open(WIDE);
     game.choose(1);
-    game.tap(Key::J);
-    game.play(0.2);
-    game.tap(Key::J);
+    game.accept();
     game.until("the fight", 14.0, Game::live);
     game.run.set_board("Cpu.level", 3.0);
     game.until("a result", 150.0, |g| g.screen() == "result");
@@ -273,9 +321,7 @@ fn the_computer_beats_somebody_who_never_swings() {
 fn a_fight_waits_while_it_is_paused() {
     let mut game = Game::open(WIDE);
     game.choose(1);
-    game.tap(Key::J);
-    game.play(0.2);
-    game.tap(Key::J);
+    game.accept();
     game.until("the fight", 14.0, Game::live);
     game.play(0.5);
     game.tap(Key::Escape);
@@ -317,6 +363,11 @@ fn thumbs_can_play_it() {
     assert_eq!(game.screen(), "select");
     press(&mut game, "card-1");
     press(&mut game, "card-1");
+    press(&mut game, "gear-next-1-1");
+    press(&mut game, "gear-next-0-1");
+    assert_eq!(game.text("gear-name-1-1"), "BOLSTER");
+    assert_eq!(game.text("gear-name-0-1"), "TARTAN");
+    press(&mut game, "gear-go-1");
     // Dad is already looked at, so one press settles it.
     press(&mut game, "card-2");
     game.until("practice", 14.0, |g| g.screen() == "hud" && g.live());
@@ -358,12 +409,92 @@ fn every_window_shape_can_be_laid_out() {
     ] {
         let mut game = Game::open(size);
         game.choose(1);
-        game.tap(Key::J);
-        game.play(0.2);
-        game.tap(Key::J);
+        game.accept();
         game.until("the fight", 14.0, Game::live);
         game.hold(Key::D, 0.5);
         game.tap(Key::Escape);
         game.play(0.2);
     }
+}
+
+#[test]
+fn an_outfit_and_a_pillow_can_be_picked_and_are_remembered() {
+    let mut game = Game::open(WIDE);
+    game.choose(1);
+    game.tap(Key::J);
+    assert!(game.shown("gear-1-1"), "dressing");
+    assert_eq!(game.drawn(1, "agnes"), (vec![""], vec!["pillow"]));
+    game.tap(Key::A);
+    assert_eq!(game.drawn(1, "agnes").0, ["-fun"], "the row goes round");
+    game.tap(Key::S);
+    let reach = game.fill("reach-1");
+    for (name, slug) in [
+        ("BOLSTER", "bolster"),
+        ("CUSHION", "cushion"),
+        ("GIANT", "giant"),
+        ("DONUT", "donut"),
+        ("STAR", "star"),
+        ("CLASSIC", "pillow"),
+        ("BOLSTER", "bolster"),
+    ] {
+        game.tap(Key::D);
+        assert_eq!(game.text("gear-name-1-1"), name);
+        assert_eq!(game.drawn(1, "agnes"), (vec!["-fun"], vec![slug]));
+    }
+    assert!(game.fill("reach-1") > reach + 0.1, "the bars follow");
+    game.tap(Key::J);
+    assert!(game.shown("side-ok-1"));
+    // Back out to the menu, look away, and look again.
+    for _ in 0..3 {
+        game.tap(Key::Escape);
+    }
+    game.play(1.0);
+    assert_eq!(game.screen(), "menu");
+    game.tap(Key::J);
+    game.play(1.0);
+    game.tap(Key::D);
+    game.tap(Key::A);
+    assert_eq!(game.drawn(1, "agnes"), (vec!["-fun"], vec!["bolster"]));
+    // And it is what goes into the fight.
+    game.accept();
+    game.until("the fight", 14.0, Game::live);
+    assert_eq!(game.drawn(1, "agnes"), (vec!["-fun"], vec!["bolster"]));
+    assert_eq!(game.drawn(2, "dad"), (vec![""], vec!["giant"]));
+}
+
+#[test]
+fn twins_never_dress_the_same() {
+    let mut game = Game::open(WIDE);
+    game.choose(2);
+    // The second player walks from Dad back to Agnes.
+    game.tap(Key::ArrowLeft);
+    game.tap(Key::ArrowLeft);
+    game.tap(Key::F);
+    game.tap(Key::J);
+    for _ in 0..4 {
+        assert_ne!(game.drawn(1, "agnes").0, game.drawn(2, "agnes").0);
+        game.tap(Key::ArrowRight);
+        assert_ne!(game.drawn(1, "agnes").0, game.drawn(2, "agnes").0);
+        game.tap(Key::D);
+    }
+    game.tap(Key::F);
+    game.tap(Key::J);
+    game.until("the fight", 14.0, Game::live);
+    assert_ne!(game.drawn(1, "agnes").0, game.drawn(2, "agnes").0);
+}
+
+#[test]
+fn pillows_change_how_a_swing_lands() {
+    let hit = |pillow: usize| {
+        let mut game = Game::practise_with(1, pillow);
+        game.walk_up();
+        game.tap(Key::K);
+        let lost = 1.0 - game.lowest(1.4);
+        assert!(lost > 0.01, "pillow {pillow} lands: {lost}");
+        lost
+    };
+    let classic = hit(0);
+    assert!(hit(3) > classic * 1.15, "the giant one hits harder");
+    assert!(hit(4) < classic * 0.97, "the donut softer");
+    assert!(hit(5) < classic * 0.97, "and so does the star");
 }

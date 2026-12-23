@@ -47,6 +47,10 @@ POSES = {
     "Down": dict(lift=-100, hips=0, body=0, twist=0, head=6, turn=20, ar=96, aro=70, are=14, al=84, alo=76, ale=20, tr=8, tro=20, kr=16, tl=36, tlo=16, kl=62, roll=88, pp=40),
     "Win": dict(lift=2, hips=-4, body=-8, twist=0, head=4, turn=0, ar=168, aro=26, are=10, al=168, alo=26, ale=12, tr=-4, tro=10, kr=4, tl=6, tlo=10, kl=6, pp=0, py=40),
     "Show": dict(lift=-1, hips=0, body=-4, twist=-8, head=2, turn=8, ar=12, aro=34, are=26, al=-26, alo=40, ale=84, tr=-6, tro=9, kr=2, tl=10, tlo=9, kl=6, pp=-6, py=70),
+    # Showing off a pillow: held out level, below the chin.
+    "Offer": dict(lift=-1, hips=0, body=-2, twist=-4, head=0, turn=-10, ar=44, aro=8, are=40, al=-26, alo=40, ale=84, tr=-6, tro=9, kr=2, tl=10, tlo=9, kl=6, pp=22, py=0),
+    # The same from the other side: across the body, clear of the face.
+    "OfferAcross": dict(lift=-1, hips=0, body=2, twist=62, head=0, turn=-52, ar=74, aro=-34, are=4, al=-30, alo=44, ale=70, tr=-6, tro=9, kr=2, tl=10, tlo=9, kl=6, pp=4, py=0),
     "Taunt": dict(lift=-5, hips=6, body=14, twist=-14, head=-6, turn=10, ar=-20, aro=26, are=20, al=88, alo=8, ale=18, pp=0),
 }
 

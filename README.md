@@ -14,6 +14,21 @@ whoever loses falls asleep. Made with [Sindri](https://github.com/vardirhq/sindr
 **Modes:** Story (five fights, the last against yourself), Versus CPU, Two
 Players, Practice.
 
+## Outfits and pillows
+
+After picking a fighter, pick what they wear and what they swing; the game
+remembers both. Every fighter has three outfits, for looks only. Pillows change
+the ordinary swings of whoever holds them, never the special or the super:
+
+| Pillow | |
+| --- | --- |
+| Classic | The fighter's own. Good at everything. |
+| Bolster | Longest reach, slow to swing. |
+| Cushion | Quick and short. |
+| Giant | Hits hardest and sends people flying. Slowest. |
+| Donut | Soft hits, but little gets through its guard, and a perfect guard is easier. |
+| Star | Soft hits that fill the giggle meter faster. |
+
 ## Controls
 
 | | Alone | Player 1 of 2 | Player 2 of 2 |
@@ -46,10 +61,10 @@ cargo run --package sindri-editor -- ../fighting
   do), `fighter`, `brain` (the computer), `game` (screens and rounds), `camera`,
   `effects`.
 - `tools/`: makes everything else. After a change, run what you touched:
-  - `art.py` the models, `ui_art.py` the interface pictures, `audio.py` the
+  - `art.py` the models (`costumes.py` has the third outfits and the pillows), `ui_art.py` the interface pictures, `audio.py` the
     sounds and songs.
-  - `scene.py` the scene, stylesheet and poses, from `ui.py`, `game.weave` and
-    `poses.py`. Edit those, not `assets/fighter.scene`, `assets/ui/game.weave`
+  - `scene.py` the scene, prefabs, stylesheet and poses, from `ui.py`, `game.weave` and
+    `poses.py`. Edit those, not `assets/fighter.scene`, `assets/prefabs/`, `assets/ui/game.weave`
     or `assets/scripts/poses.decay`.
 - `tests/runtime/`: plays the game through its keys and touch screen.
 - `textures/`, `docs/legacy/`: the earlier sprite art and its notes, kept but unused.

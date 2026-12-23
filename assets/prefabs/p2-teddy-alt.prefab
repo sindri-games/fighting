@@ -1,0 +1,589 @@
+{
+ "format_version": 1,
+ "metadata": {
+  "name": "p2-teddy-alt"
+ },
+ "entities": [
+  {
+   "id": "p2-teddy-alt",
+   "name": "p2-teddy-alt",
+   "transform_3d": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0.0,
+     -0.970296,
+     0.0,
+     0.241922
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {}
+  },
+  {
+   "id": "p2-teddy-alt-hips",
+   "name": "p2-teddy-alt-hips",
+   "parent": "p2-teddy-alt",
+   "transform_3d": {
+    "position": [
+     0,
+     0.4656,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     -0.034899,
+     0.999391
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/teddy-hips-alt.glb",
+     "layer": 0
+    }
+   }
+  },
+  {
+   "id": "p2-teddy-alt-body",
+   "name": "p2-teddy-alt-body",
+   "parent": "p2-teddy-alt-hips",
+   "transform_3d": {
+    "position": [
+     0,
+     0.1,
+     0
+    ],
+    "rotation": [
+     0.008501,
+     0.121572,
+     -0.069237,
+     0.990128
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/teddy-body-alt.glb",
+     "layer": 0
+    }
+   }
+  },
+  {
+   "id": "p2-teddy-alt-head",
+   "name": "p2-teddy-alt-head",
+   "parent": "p2-teddy-alt-body",
+   "transform_3d": {
+    "position": [
+     0,
+     0.5,
+     0
+    ],
+    "rotation": [
+     0.004106,
+     -0.052175,
+     0.078352,
+     0.995551
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/teddy-head-alt.glb",
+     "layer": 0
+    }
+   }
+  },
+  {
+   "id": "p2-teddy-alt-head-hurt",
+   "name": "p2-teddy-alt-head-hurt",
+   "parent": "p2-teddy-alt-body",
+   "transform_3d": {
+    "position": [
+     0,
+     0.5,
+     0
+    ],
+    "rotation": [
+     0.004106,
+     -0.052175,
+     0.078352,
+     0.995551
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/teddy-head-hurt-alt.glb",
+     "layer": 0
+    }
+   },
+   "disabled": true
+  },
+  {
+   "id": "p2-teddy-alt-head-sleep",
+   "name": "p2-teddy-alt-head-sleep",
+   "parent": "p2-teddy-alt-body",
+   "transform_3d": {
+    "position": [
+     0,
+     0.5,
+     0
+    ],
+    "rotation": [
+     0.004106,
+     -0.052175,
+     0.078352,
+     0.995551
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/teddy-head-sleep-alt.glb",
+     "layer": 0
+    }
+   },
+   "disabled": true
+  },
+  {
+   "id": "p2-teddy-alt-arm-l",
+   "name": "p2-teddy-alt-arm-l",
+   "parent": "p2-teddy-alt-body",
+   "transform_3d": {
+    "position": [
+     0.02,
+     0.42,
+     -0.32
+    ],
+    "rotation": [
+     0.13078,
+     0.0476,
+     0.338692,
+     0.930548
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/teddy-arm-alt.glb",
+     "layer": 0
+    }
+   }
+  },
+  {
+   "id": "p2-teddy-alt-hand-l",
+   "name": "p2-teddy-alt-hand-l",
+   "parent": "p2-teddy-alt-arm-l",
+   "transform_3d": {
+    "position": [
+     0,
+     -0.19,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.62932,
+     0.777146
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/teddy-hand-alt.glb",
+     "layer": 0
+    }
+   }
+  },
+  {
+   "id": "p2-teddy-alt-thigh-l",
+   "name": "p2-teddy-alt-thigh-l",
+   "parent": "p2-teddy-alt-hips",
+   "transform_3d": {
+    "position": [
+     0.02,
+     -0.06,
+     -0.18
+    ],
+    "rotation": [
+     0.050781,
+     0.012661,
+     0.24159,
+     0.968966
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/teddy-thigh-alt.glb",
+     "layer": 0
+    }
+   }
+  },
+  {
+   "id": "p2-teddy-alt-foot-l",
+   "name": "p2-teddy-alt-foot-l",
+   "parent": "p2-teddy-alt-thigh-l",
+   "transform_3d": {
+    "position": [
+     0,
+     -0.16,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     -0.224951,
+     0.97437
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/teddy-foot-alt.glb",
+     "layer": 0
+    }
+   }
+  },
+  {
+   "id": "p2-teddy-alt-arm-r",
+   "name": "p2-teddy-alt-arm-r",
+   "parent": "p2-teddy-alt-body",
+   "transform_3d": {
+    "position": [
+     0.02,
+     0.42,
+     0.32
+    ],
+    "rotation": [
+     -0.133092,
+     -0.04069,
+     0.289526,
+     0.946998
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/teddy-arm-alt.glb",
+     "layer": 0
+    }
+   }
+  },
+  {
+   "id": "p2-teddy-alt-hand-r",
+   "name": "p2-teddy-alt-hand-r",
+   "parent": "p2-teddy-alt-arm-r",
+   "transform_3d": {
+    "position": [
+     0,
+     -0.19,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.669131,
+     0.743145
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/teddy-hand-alt.glb",
+     "layer": 0
+    }
+   }
+  },
+  {
+   "id": "p2-teddy-alt-thigh-r",
+   "name": "p2-teddy-alt-thigh-r",
+   "parent": "p2-teddy-alt-hips",
+   "transform_3d": {
+    "position": [
+     0.02,
+     -0.06,
+     0.18
+    ],
+    "rotation": [
+     -0.051541,
+     0.009088,
+     -0.17341,
+     0.983458
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/teddy-thigh-alt.glb",
+     "layer": 0
+    }
+   }
+  },
+  {
+   "id": "p2-teddy-alt-foot-r",
+   "name": "p2-teddy-alt-foot-r",
+   "parent": "p2-teddy-alt-thigh-r",
+   "transform_3d": {
+    "position": [
+     0,
+     -0.16,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     -0.121869,
+     0.992546
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/teddy-foot-alt.glb",
+     "layer": 0
+    }
+   }
+  },
+  {
+   "id": "p2-teddy-alt-pillow",
+   "name": "p2-teddy-alt-pillow",
+   "parent": "p2-teddy-alt-hand-r",
+   "transform_3d": {
+    "position": [
+     0.04,
+     -0.25,
+     0.0
+    ],
+    "rotation": [
+     -0.007292,
+     0.104274,
+     0.069374,
+     0.992099
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/teddy-pillow-alt.glb",
+     "layer": 0
+    }
+   }
+  },
+  {
+   "id": "p2-teddy-alt-bolster",
+   "name": "p2-teddy-alt-bolster",
+   "parent": "p2-teddy-alt-hand-r",
+   "transform_3d": {
+    "position": [
+     0.04,
+     -0.25,
+     0.0
+    ],
+    "rotation": [
+     -0.007292,
+     0.104274,
+     0.069374,
+     0.992099
+    ],
+    "scale": [
+     1.12,
+     1.12,
+     1.12
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/pillow-bolster.glb",
+     "layer": 0
+    }
+   },
+   "disabled": true
+  },
+  {
+   "id": "p2-teddy-alt-cushion",
+   "name": "p2-teddy-alt-cushion",
+   "parent": "p2-teddy-alt-hand-r",
+   "transform_3d": {
+    "position": [
+     0.04,
+     -0.25,
+     0.0
+    ],
+    "rotation": [
+     -0.007292,
+     0.104274,
+     0.069374,
+     0.992099
+    ],
+    "scale": [
+     1.12,
+     1.12,
+     1.12
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/pillow-cushion.glb",
+     "layer": 0
+    }
+   },
+   "disabled": true
+  },
+  {
+   "id": "p2-teddy-alt-giant",
+   "name": "p2-teddy-alt-giant",
+   "parent": "p2-teddy-alt-hand-r",
+   "transform_3d": {
+    "position": [
+     0.04,
+     -0.25,
+     0.0
+    ],
+    "rotation": [
+     -0.007292,
+     0.104274,
+     0.069374,
+     0.992099
+    ],
+    "scale": [
+     1.12,
+     1.12,
+     1.12
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/pillow-giant.glb",
+     "layer": 0
+    }
+   },
+   "disabled": true
+  },
+  {
+   "id": "p2-teddy-alt-donut",
+   "name": "p2-teddy-alt-donut",
+   "parent": "p2-teddy-alt-hand-r",
+   "transform_3d": {
+    "position": [
+     0.04,
+     -0.25,
+     0.0
+    ],
+    "rotation": [
+     -0.007292,
+     0.104274,
+     0.069374,
+     0.992099
+    ],
+    "scale": [
+     1.12,
+     1.12,
+     1.12
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/pillow-donut.glb",
+     "layer": 0
+    }
+   },
+   "disabled": true
+  },
+  {
+   "id": "p2-teddy-alt-star",
+   "name": "p2-teddy-alt-star",
+   "parent": "p2-teddy-alt-hand-r",
+   "transform_3d": {
+    "position": [
+     0.04,
+     -0.25,
+     0.0
+    ],
+    "rotation": [
+     -0.007292,
+     0.104274,
+     0.069374,
+     0.992099
+    ],
+    "scale": [
+     1.12,
+     1.12,
+     1.12
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/pillow-star.glb",
+     "layer": 0
+    }
+   },
+   "disabled": true
+  }
+ ]
+}

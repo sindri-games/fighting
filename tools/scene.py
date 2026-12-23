@@ -50,25 +50,32 @@ def model(name):
     return {"sindri.model": {"asset": f"models/{name}.glb", "layer": 0}}
 
 
-# Where each joint sits in the part above it.
+OUTFITS = ("", "-alt", "-fun")
+# The pillows anybody can hold, besides their own.
+PILLOWS = ("bolster", "cushion", "giant", "donut", "star")
+
+# Where each joint sits in the part above it, and how big a shared pillow looks right.
 JOINTS = {
     "agnes": {"hip": 0.375, "body": 0.06, "neck": 0.37, "shoulder": (0.0, 0.32, 0.185), "elbow": -0.15,
-              "leg": (0.0, -0.045, 0.1), "knee": -0.12, "grip": (0.03, -0.2, 0.0)},
+              "leg": (0.0, -0.045, 0.1), "knee": -0.12, "grip": (0.03, -0.2, 0.0), "swell": 1.0},
     "dad": {"hip": 0.93, "body": 0.1, "neck": 0.8, "shoulder": (0.0, 0.6, 0.4), "elbow": -0.3,
-            "leg": (0.0, -0.08, 0.15), "knee": -0.36, "grip": (0.05, -0.4, 0.0)},
+            "leg": (0.0, -0.08, 0.15), "knee": -0.36, "grip": (0.05, -0.4, 0.0), "swell": 1.28},
     "amund": {"hip": 0.47, "body": 0.06, "neck": 0.435, "shoulder": (0.0, 0.375, 0.2), "elbow": -0.17,
-              "leg": (0.0, -0.05, 0.105), "knee": -0.16, "grip": (0.03, -0.21, 0.0)},
+              "leg": (0.0, -0.05, 0.105), "knee": -0.16, "grip": (0.03, -0.21, 0.0), "swell": 1.04},
     "teddy": {"hip": 0.48, "body": 0.1, "neck": 0.5, "shoulder": (0.02, 0.42, 0.32), "elbow": -0.19,
-              "leg": (0.02, -0.06, 0.18), "knee": -0.16, "grip": (0.04, -0.25, 0.0)},
+              "leg": (0.02, -0.06, 0.18), "knee": -0.16, "grip": (0.04, -0.25, 0.0), "swell": 1.12},
     "rex": {"hip": 0.62, "body": 0.12, "neck": 0.55, "shoulder": (0.08, 0.42, 0.22), "elbow": -0.16,
-            "leg": (0.0, -0.09, 0.17), "knee": -0.18, "grip": (0.05, -0.2, 0.0)},
+            "leg": (0.0, -0.09, 0.17), "knee": -0.18, "grip": (0.05, -0.2, 0.0), "swell": 1.12},
 }
 
 
-def fighter(id, who, alt, at, yaw, p, mood="", parent=None):
+def fighter(id, who, alt, at, yaw, p, mood="", parent=None, held=None):
     """The parts of a fighter, hung joint from joint, standing in pose `p`."""
     j, e = JOINTS[who], []
-    part = lambda name: model(f"{who}-{name}{alt}")
+    def part(name):
+        # A costume only has models for what it changes.
+        own = f"{who}-{name}{alt}"
+        return model(own if (ROOT / "assets" / "models" / f"{own}.glb").exists() else f"{who}-{name}")
     add = lambda *a, **k: e.append(entity(*a, **k))
     add(id, {}, at, (0, yaw + p["spin"], 0), parent=parent)
     lift = p["lift"] / 100 * j["hip"]
@@ -89,6 +96,13 @@ def fighter(id, who, alt, at, yaw, p, mood="", parent=None):
         add(f"{id}-thigh-{side}", part("thigh"), (x, y, z * s), (-s * p[t + "o"], 0, p[t]), parent=f"{id}-hips")
         add(f"{id}-foot-{side}", part("foot"), (0, j["knee"], 0), (0, 0, -p[k]), parent=f"{id}-thigh-{side}")
     add(f"{id}-pillow", part("pillow"), j["grip"], (0, p["py"], p["pp"]), parent=f"{id}-hand-r")
+    for shape in PILLOWS:
+        add(f"{id}-{shape}", model(f"pillow-{shape}"), j["grip"], (0, p["py"], p["pp"]), j["swell"], parent=f"{id}-hand-r")
+        e[-1]["disabled"] = True
+    if held:
+        for i in e:
+            if i["id"] in (f"{id}-pillow", f"{id}-{held}"):
+                i["disabled"] = i["id"] != f"{id}-{held}"
     return e
 
 
@@ -116,6 +130,23 @@ def off(entities):
     return entities
 
 
+def rig_field(who, alt):
+    return f"{who}_{alt[1:] or 'own'}"
+
+
+def prefabs():
+    """Every fighter in every outfit, for each side. Only the two that are up
+    exist in the world: the engine goes over everything in it every frame."""
+    out = {}
+    for side, yaw in ((1, -28), (2, -152)):
+        for who in FIGHTERS:
+            for alt in OUTFITS:
+                id = f"p{side}-{who}{alt}"
+                out[id] = {"format_version": 1, "metadata": {"name": id},
+                           "entities": fighter(id, who, alt, (0, 0, 0), yaw, pose("Stand"))}
+    return out
+
+
 def scene():
     from ui import screens
     e = lights()
@@ -124,12 +155,9 @@ def scene():
                                      **script("CameraRig", "camera")}, (0, 1.6, 9), (-4, 0, 0)))
     e.append(entity("room", model("room")))
     e.append(entity("showcase", model("showcase"), (60, 0, 0)))
-    for side, x, yaw in ((1, -1.4, -28), (2, 1.4, -152)):
-        e.append(entity(f"p{side}", script("Fighter", "fighter", side=side), (x, 0, 0.95)))
-        for who in FIGHTERS:
-            for alt in ("", "-alt")[:side]:
-                rig = fighter(f"p{side}-{who}{alt}", who, alt, (0, 0, 0), yaw, pose("Stand"), parent=f"p{side}")
-                e += rig if who == ("agnes", "dad")[side - 1] and not alt else off(rig)
+    for side, x in ((1, -1.4), (2, 1.4)):
+        e.append(entity(f"p{side}", script("Fighter", "fighter", side=side, **{
+            rig_field(who, alt): f"prefabs/p{side}-{who}{alt}.prefab" for who in FIGHTERS for alt in OUTFITS}), (x, 0, 0.95)))
         e += off([entity(f"p{side}-ball", model("ball"))])
     for name, many in (("feather", 44), ("puff", 12), ("spark", 5), ("shield", 5), ("ghost", 2)):
         for i in range(many):
@@ -149,6 +177,9 @@ SONGS = ("menu", "select", "fight")
 def main():
     assets = ROOT / "assets"
     (assets / "fighter.scene").write_text(json.dumps(scene(), indent=1) + "\n")
+    (assets / "prefabs").mkdir(exist_ok=True)
+    for name, prefab in prefabs().items():
+        (assets / "prefabs" / f"{name}.prefab").write_text(json.dumps(prefab, indent=1) + "\n")
     (assets / "scripts" / "poses.decay").write_text(poses.decay())
     sheet = (ROOT / "tools" / "game.weave").read_text()
     head, rules = sheet.split("*/\n", 1)

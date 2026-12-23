@@ -7,6 +7,7 @@ import math
 import pathlib
 import random
 
+import costumes
 from glb import Material
 from toy import Toy, ellipse, heart, star
 
@@ -52,7 +53,7 @@ PAINT = {
     "guard": mat("#5cb8ff", 1.0, "#3c9cff", 1.2), "puff": mat("#fff4e6", 1.0),
     "show-a": mat("#e0457f", 1.0, "#d83a78", 0.42), "show-a2": mat("#ff6a9d", 1.0, "#ff5c96", 0.42),
     "show-b": mat("#3a6fd8", 1.0, "#2f62d0", 0.42), "show-b2": mat("#5a90f2", 1.0, "#4a80ee", 0.42),
-    "paper": mat("#fffaf0", 0.9), "grey": mat("#cfc9e2", 0.95),
+    "paper": mat("#fffaf0", 0.9), "grey": mat("#cfc9e2", 0.95), **costumes.PAINT,
 }
 
 
@@ -92,7 +93,7 @@ def grin(m, mood, x, y, w, h, mouth="mouth"):
 
 # --- Agnes -----------------------------------------------------------------------
 
-def agnes_head(mood):
+def agnes_head(mood, bare=False):
     head = Toy()
     head.ball("skin", (0.01, 0.27, 0), (0.55, 0.52, 0.58), n=9)
     for s in (-1, 1):
@@ -120,6 +121,8 @@ def agnes_head(mood):
                   (x * out - 0.02, 0.055 + 0.03 * (k % 2), z * out), 0.075, 0.008, n=12)
     for s in (-1, 1):
         head.limb("hair-l", (0.06, 0.33, s * 0.285), (0.085, 0.16, s * 0.312), 0.04, 0.006, n=10)
+    if bare:
+        return head
     head.ball("pink", (-0.03, 0.6, 0), (0.13, 0.07, 0.13))
     for a in range(5):
         t = math.tau * a / 5 + 0.3
@@ -167,7 +170,7 @@ def agnes():
 
 # --- Dad ---------------------------------------------------------------------------
 
-def dad_head(mood):
+def dad_head(mood, bare=False):
     head = Toy()
     head.soft("skin-dad", (0.015, 0.27, 0), (0.54, 0.56, 0.54), (0.25, 0.26, 0.25), n=8)
     head.ball("stubble", (0.035, 0.145, 0), (0.525, 0.33, 0.525), n=8)
@@ -185,6 +188,8 @@ def dad_head(mood):
         head.limb("brown", (0.318, 0.182, s * 0.02), (0.272, 0.16, s * 0.13), 0.04, 0.02)
         head.limb("brown", (0.272, 0.16, s * 0.13), (0.252, 0.188, s * 0.165), 0.02, 0.01)
     grin(head, mood, 0.283, 0.112, 0.1, 0.045)
+    if bare:
+        return head
     # The flat cap.
     head.ball("brown", (-0.05, 0.36, 0), (0.52, 0.36, 0.565), n=7,
               warp=lambda p: (min(p[0], 0.12), p[1], p[2]))
@@ -250,7 +255,7 @@ def both(half, size):
     return [(-x, y) for x, y in right if x > 0] + right[::-1]
 
 
-def amund_head(mood):
+def amund_head(mood, bare=False):
     head = Toy()
     head.ball("skin", (0.01, 0.265, 0), (0.54, 0.54, 0.56), n=9)
     for s in (-1, 1):
@@ -263,6 +268,8 @@ def amund_head(mood):
     grin(head, mood, 0.245, 0.142, 0.19, 0.08)
     if not mood:
         head.soft("white", (0.268, 0.162, 0), (0.03, 0.026, 0.13), (0.012, 0.012, 0.012))
+    if bare:
+        return head
     # Cropped close, a little longer on top, pushed up at the front.
     head.ball("sandy", (-0.035, 0.33, 0), (0.555, 0.5, 0.585), n=10,
               warp=lambda p: (min(p[0], 0.1 + max(0, p[1] - 0.05) * 0.7), max(p[1], -0.13 + max(0, p[0]) * 0.9), p[2]))
@@ -738,10 +745,19 @@ def main():
                              ("rex", rex, rex_head)):
         out.update({f"{who}-{name}": part for name, part in parts().items()})
         out.update({f"{who}-head{mood}": head(mood) for mood in MOODS})
+    # The costumes: only the parts that differ get a model of their own.
+    for who, base, worn in (("agnes", agnes_head, costumes.agnes_parts()), ("amund", amund_head, costumes.amund_parts()),
+                            ("dad", dad_head, costumes.dad_parts()), ("teddy", teddy_head, costumes.teddy_parts(teddy())),
+                            ("rex", rex_head, costumes.rex_parts(rex()))):
+        for mood in MOODS:
+            worn[f"head{mood}"] = base(mood, True) if who in ("agnes", "amund", "dad") else base(mood)
+            getattr(costumes, who)(worn[f"head{mood}"])
+        out.update({f"{who}-{name}-fun": part for name, part in worn.items()})
+    out.update(costumes.pillows())
     for name, mesh in out.items():
         mesh.write(MODELS / f"{name}.glb", PAINT, name)
         who = name.split("-")[0]
-        if who in ALT:
+        if who in ALT and not name.endswith("-fun"):
             alt = dict(PAINT)
             for paint, colour in ALT[who].items():
                 alt[paint] = Material(colour, PAINT[paint].roughness)

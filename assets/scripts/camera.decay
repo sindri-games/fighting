@@ -1,7 +1,7 @@
 // Keeps both fighters in the picture, leans in on the big moments, and
 // stands where each screen wants it.
 
-enum View { Title, Menu, Stage, Versus, Fight, Winner }
+enum View { Title, Menu, Stage, Versus, Fight, Winner, Result, Sleep }
 
 state Shot {
     var view = View.Title;
@@ -90,6 +90,9 @@ script CameraRig {
                 tp = -1.0;
                 rate = 2.6;
             }
+            // The winner, beside the words.
+            View.Result => { tx = sin(clock * 0.4) * 0.12; ty = 1.25; tz = 6.4; tw = 4.0; tp = -1.0; }
+            View.Sleep => { tx = sin(clock * 0.3) * 0.1; ty = 2.5; tz = max(6.0, 5.4 / across); tp = -16.0; }
         }
         if Shot.cut { rate = 1000.0; Shot.cut = false; push = 0.0; jolt = 0.0; }
         let ease = 1.0 - exp(-dt * rate);

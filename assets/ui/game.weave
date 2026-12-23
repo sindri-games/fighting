@@ -162,7 +162,7 @@
 .combo-hits { position: absolute; x: 9.1667vh; y: 1.3889vh; width: 13.889vh; font-size: 5.2778vh; line-height: 6.3889vh; height: 6.6667vh; text-align: start; }
 .combo-word { position: absolute; x: 0vh; y: -6.6667vh; width: 41.667vh; font-size: 4.4444vh; line-height: 5.5556vh; height: 5.8333vh; color: #ff9ac0; }
 
-.super { anchor: left; x: 27vw; y: -16.667vh; width: 54vw; height: 14.444vh; }
+.super { anchor: left; x: 27vw; y: -27.222vh; width: 54vw; height: 14.444vh; }
 .super-1 { animation: from-left 260ms ease-out; }
 .super-2 { anchor: right; x: -27vw; animation: from-right 260ms ease-out; }
 .super-name { position: absolute; x: 0vh; y: 0.83333vh; font-size: 8.3333vh; line-height: 10vh; height: 10.278vh; }
@@ -178,11 +178,11 @@
 .call-draw { width: 91.667vh; height: 29.861vh; }
 
 .practice-tips {
-    anchor: left; x: 27.778vh; y: -4.1667vh; width: 52.778vh; height: 26.389vh; padding: 1.9444vh 4.1667vh;
+    anchor: top_right; x: -32.222vh; y: -32.222vh; width: 58.333vh; height: 24.722vh;
     direction: column; gap: 0.41667vh; align-items: center; justify-content: center;
 }
-.practice-back { position: absolute; x: 0vh; y: 0vh; width: calc(100% + 8.3333vh); height: calc(100% + 3.8889vh); tint: #ffffffc8; }
-.practice-line { font-size: 2.6389vh; line-height: 3.6111vh; height: 3.8889vh; text-align: start; }
+.practice-back { position: absolute; x: 0vh; y: 0vh; width: 58.333vh; height: 26.389vh; tint: #ffffffc8; }
+.practice-line { width: 50.833vh; font-size: 2.6389vh; line-height: 3.6111vh; height: 4.1667vh; text-align: start; }
 
 /* Thumbs: the left half steers, these are the right. */
 .touch-button { anchor: bottom_right; width: 16.944vh; height: 16.944vh; }

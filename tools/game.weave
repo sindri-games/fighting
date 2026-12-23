@@ -167,7 +167,7 @@
 .combo-hits { position: absolute; x: 66q; y: 10q; width: 100q; font-size: 38q; line-height: 46q; height: 48q; text-align: start; }
 .combo-word { position: absolute; x: 0q; y: -48q; width: 300q; font-size: 32q; line-height: 40q; height: 42q; color: #ff9ac0; }
 
-.super { anchor: left; x: 27vw; y: -120q; width: 54vw; height: 104q; }
+.super { anchor: left; x: 27vw; y: -196q; width: 54vw; height: 104q; }
 .super-1 { animation: from-left 260ms ease-out; }
 .super-2 { anchor: right; x: -27vw; animation: from-right 260ms ease-out; }
 .super-name { position: absolute; x: 0q; y: 6q; font-size: 60q; line-height: 72q; height: 74q; }
@@ -183,11 +183,11 @@
 .call-draw { width: 660q; height: 215q; }
 
 .practice-tips {
-    anchor: left; x: 200q; y: -30q; width: 380q; height: 190q; padding: 14q 30q;
+    anchor: top_right; x: -232q; y: -232q; width: 420q; height: 178q;
     direction: column; gap: 3q; align-items: center; justify-content: center;
 }
-.practice-back { position: absolute; x: 0q; y: 0q; width: calc(100% + 60q); height: calc(100% + 28q); tint: #ffffffc8; }
-.practice-line { font-size: 19q; line-height: 26q; height: 28q; text-align: start; }
+.practice-back { position: absolute; x: 0q; y: 0q; width: 420q; height: 190q; tint: #ffffffc8; }
+.practice-line { width: 366q; font-size: 19q; line-height: 26q; height: 30q; text-align: start; }
 
 /* Thumbs: the left half steers, these are the right. */
 .touch-button { anchor: bottom_right; width: 122q; height: 122q; }

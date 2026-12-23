@@ -427,7 +427,7 @@ script Bedtime {
         Ui.set_text(e("versus-name-2"), name_of(who2));
         Ui.set_text(e("versus-line-1"), line_of(who1));
         Ui.set_text(e("versus-line-2"), line_of(who2));
-        var where = "";
+        var where = "BEST OF THREE";
         if mode == Mode.Story {
             where = "BEDTIME " + (rung + 1.0) + " OF 5";
             if rung == 4.0 { where = "ONE LAST DREAM"; }
@@ -447,6 +447,7 @@ script Bedtime {
         Fight.practice = mode == Mode.Practice;
         p1().giggle = 0.0;
         p2().giggle = 0.0;
+        if Fight.practice { p1().giggle = 100.0; }
         if mode == Mode.Duo {
             p1().drive(Driver.One);
             p2().drive(Driver.Two);
@@ -558,7 +559,7 @@ script Bedtime {
         for f in [p1(), p2()] {
             if f.act == Act.Ready && f.t > 0.7 { f.hp = min(f.body.hp, f.hp + dt * 90.0); }
         }
-        p1().giggle = min(100.0, p1().giggle + dt * 14.0);
+        p1().giggle = min(100.0, p1().giggle + dt * 30.0);
     }
 
     on KnockedOut(side) {
@@ -742,11 +743,13 @@ script Bedtime {
     // --- Afterwards ---------------------------------------------------------
 
     fn open_result() {
-        Shot.view = View.Winner;
-        Shot.cut = false;
+        Shot.view = View.Result;
         choice = 0.0;
         dim_to = 0.35;
         let f = winner();
+        f.x = 1.1;
+        f.face = -1.0;
+        if won == 2.0 { p1().x = 3.0; } else { p2().x = 3.0; }
         Ui.set_text(e("result-name"), name_of(f.who));
         Ui.set_text(e("result-quote"), quote_of(f.who));
         var first = "REMATCH";
@@ -774,11 +777,10 @@ script Bedtime {
     }
 
     fn open_ending() {
-        Shot.view = View.Winner;
-        Shot.winner = 1.0;
+        Shot.view = View.Sleep;
         p1().dress(who1, false);
-        p1().begin(-0.4, true);
-        p2().begin(1.7, true);
+        p1().begin(-0.8, true);
+        p2().begin(0.8, true);
         p1().sleepy();
         p2().sleepy();
         dim_to = 0.8;

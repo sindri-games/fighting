@@ -51,9 +51,9 @@ script CameraRig {
                 tp = -1.0;
             }
             View.Menu => {
-                tx = -1.35 * min(1.0, aspect / 1.6) + sin(clock * 0.22) * 0.25;
+                tx = -1.35 + sin(clock * 0.22) * 0.25;
                 ty = 1.35;
-                tz = 7.4;
+                tz = max(7.4, 6.3 / across);
                 tw = -3.0;
                 tp = -2.0;
             }

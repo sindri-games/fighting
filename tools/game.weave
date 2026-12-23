@@ -42,7 +42,7 @@
 
 /* --- Title ----------------------------------------------------------------- */
 
-.title-shade { anchor: bottom; y: 150q; width: 100vw; height: 300q; }
+.title-shade { anchor: bottom; y: 144q; width: 100vw; height: 300q; }
 .title-logo { anchor: center; y: 150q; width: 560q; height: 340q; }
 .title-line-box { anchor: center; y: -46q; width: 90vw; height: 44q; }
 .title-line { font-size: 30q; line-height: 38q; height: 40q; color: #ffd84a; }
@@ -51,7 +51,7 @@
 
 /* --- Menu ------------------------------------------------------------------ */
 
-.menu-shade { anchor: left; x: 330q; width: 660q; height: 100vh; }
+.menu-shade { anchor: left; x: 320q; width: 660q; height: 100vh; }
 .menu-logo { anchor: top_left; x: 252q; y: -104q; width: 310q; height: 188q; }
 .menu-list {
     anchor: left; x: 258q; y: -74q; width: 440q; height: 480q;
@@ -64,9 +64,9 @@
 
 .select-ribbon { anchor: top; y: -50q; width: 620q; height: 76q; }
 .select-title { position: absolute; x: 0q; y: 3q; width: 540q; font-size: 38q; line-height: 46q; height: 48q; }
-.select-shade { anchor: bottom; y: 130q; width: 100vw; height: 260q; }
+.select-shade { anchor: bottom; y: 125q; width: 100vw; height: 260q; }
 
-.side { anchor: bottom_left; width: calc(50vw - 300q); max-width: 390q; height: 212q; y: 122q; }
+.side { anchor: bottom_left; width: max(40q, calc(50vw - 300q)); max-width: 390q; height: 212q; y: 122q; }
 .side-1 { x: calc(16q + min(25vw - 150q, 195q)); }
 .side-2 { anchor: bottom_right; x: calc(-16q - min(25vw - 150q, 195q)); }
 .side {
@@ -79,9 +79,9 @@
 .side-line { font-size: 21q; line-height: 27q; height: 30q; color: #e4d6ff; }
 .stat { width: 100%; height: 28q; direction: row; gap: 8q; align-items: center; justify-content: start; }
 .stat-word { width: 88q; height: 24q; font-size: 19q; line-height: 24q; text-align: start; color: #c4b0ee; }
-.stat-well { width: calc(100% - 100q); height: 15q; background: #1b0d3a; border-radius: 4q; }
-.stat-fill { position: absolute; x: 0q; y: 0q; width: calc(100% - 4q); height: 11q; }
-.stat-move { width: calc(100% - 100q); height: 26q; font-size: 23q; line-height: 26q; text-align: start; color: #ffd84a; }
+.stat-well { width: max(4q, calc(100% - 100q)); height: 15q; background: #1b0d3a; border-radius: 4q; }
+.stat-fill { position: absolute; x: 0q; y: 0q; width: max(4q, calc(100% - 4q)); height: 11q; }
+.stat-move { width: max(4q, calc(100% - 100q)); height: 26q; font-size: 23q; line-height: 26q; text-align: start; color: #ffd84a; }
 .side-ok { anchor: bottom_left; y: 300q; width: 170q; height: 62q; }
 .side-ok-1 { x: calc(16q + min(25vw - 150q, 195q)); }
 .side-ok-2 { anchor: bottom_right; x: calc(-16q - min(25vw - 150q, 195q)); }
@@ -106,9 +106,16 @@
 .select-prompt-box { anchor: bottom; y: 34q; width: 620q; height: 36q; }
 .select-prompt { font-size: 23q; line-height: 30q; height: 32q; }
 
+/* A squarish window: the panels take half each and the cards stand above them. */
+.side.narrow { width: 40vw; x: 24vw; }
+.side-2.narrow { x: -24vw; }
+.cards.narrow { y: 316q; }
+.side-ok.narrow { x: 24vw; y: 424q; }
+.side-ok-2.narrow { x: -24vw; }
+
 /* --- Face to face -------------------------------------------------------------- */
 
-.versus-shade { anchor: bottom; y: 170q; width: 100vw; height: 340q; }
+.versus-shade { anchor: bottom; y: 164q; width: 100vw; height: 340q; }
 .versus-tag { width: 46vw; max-width: 620q; height: 116q; y: 150q; }
 .versus-tag-1 { anchor: bottom_left; x: 24vw; animation: from-left 420ms ease-out; }
 .versus-tag-2 { anchor: bottom_right; x: -24vw; animation: from-right 420ms ease-out; }
@@ -124,13 +131,13 @@
 
 /* --- The fight ------------------------------------------------------------------ */
 
-.hud-shade { anchor: top; y: -80q; width: 100vw; height: 160q; tint: #ffffffb0; }
+.hud-shade { anchor: top; y: -77q; width: 100vw; height: 160q; tint: #ffffffb0; }
 .face { width: 104q; height: 104q; anchor: top_left; x: 64q; y: -62q; }
 .face-2 { anchor: top_right; x: -64q; }
-.bar { anchor: top_left; y: -40q; width: calc(50vw - 170q); height: 42q; x: calc(25vw + 22q); }
+.bar { anchor: top_left; y: -40q; width: max(40q, calc(50vw - 170q)); height: 42q; x: calc(25vw + 22q); }
 .bar-2 { anchor: top_right; x: calc(-25vw - 22q); }
 .bar-back { position: absolute; x: 0q; y: 0q; width: 100%; height: 100%; }
-.bar-fill { position: absolute; x: 0q; y: 2q; width: calc(100% - 22q); height: 26q; }
+.bar-fill { position: absolute; x: 0q; y: 2q; width: max(4q, calc(100% - 22q)); height: 26q; }
 .bar.weak > .health { animation: hurt 420ms ease-in-out infinite; }
 @keyframes hurt { 50% { tint: #ff5a4a; } }
 .hud-name-box { anchor: top_left; x: 236q; y: -82q; width: 220q; height: 38q; }
@@ -153,7 +160,7 @@
 .meter.raised { anchor: top_left; x: 226q; y: -122q; width: 300q; height: 30q; }
 .meter-2.raised { anchor: top_right; x: -226q; }
 .meter-back { position: absolute; x: 0q; y: 0q; width: 100%; height: 100%; }
-.meter-fill { position: absolute; x: 0q; y: 2q; width: calc(100% - 20q); height: 20q; }
+.meter-fill { position: absolute; x: 0q; y: 2q; width: max(4q, calc(100% - 20q)); height: 20q; }
 .meter-lit { tint: #ffffff00; }
 .meter.full > .meter-lit { tint: #ffffff; animation: glow 500ms ease-in-out infinite; }
 .meter-word { position: absolute; x: 0q; y: 22q; width: 340q; font-size: 21q; line-height: 26q; height: 28q; text-align: start; }
@@ -202,7 +209,7 @@
 
 /* --- Afterwards ------------------------------------------------------------------ */
 
-.result-shade { anchor: left; x: 380q; width: 760q; height: 100vh; }
+.result-shade { anchor: left; x: 368q; width: 760q; height: 100vh; }
 .result-words {
     anchor: left; x: 300q; y: 170q; width: 520q; height: 300q;
     direction: column; gap: 0q; align-items: center; justify-content: center;
@@ -222,7 +229,7 @@
 .guide-tips { x: min(24vw, 308q); gap: 8q; }
 .guide-back-page { position: absolute; x: 0q; y: 0q; width: calc(100% + 96q); height: calc(100% + 40q); }
 .guide-move { width: 100%; height: 44q; direction: row; gap: 6q; align-items: center; justify-content: space-between; }
-.guide-what { width: calc(100% - 196q); height: 30q; font-size: 22q; line-height: 28q; text-align: start; }
+.guide-what { width: max(4q, calc(100% - 196q)); height: 30q; font-size: 22q; line-height: 28q; text-align: start; }
 .guide-chip { width: 186q; height: 44q; }
 .guide-key { position: absolute; x: 0q; y: 2q; width: 170q; font-size: 21q; line-height: 26q; height: 28q; color: #4a2a86; }
 .guide-tip { font-size: 21q; line-height: 25q; height: 50q; text-align: start; }
@@ -230,7 +237,7 @@
 
 .pause-list { anchor: center; y: -10q; width: 440q; height: 240q; direction: column; gap: 8q; align-items: center; justify-content: center; }
 
-.ending-shade { anchor: bottom; y: 200q; width: 100vw; height: 400q; }
+.ending-shade { anchor: bottom; y: 193q; width: 100vw; height: 400q; }
 .ending-mark { anchor: center; y: 170q; width: 900q; height: 190q; }
 .ending-line-box { anchor: bottom; y: 160q; width: 90vw; height: 50q; }
 .ending-line { font-size: 31q; line-height: 40q; height: 44q; }

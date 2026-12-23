@@ -57,8 +57,12 @@ jobs:
         id: browser-host-cache
         uses: actions/cache@v4
         with:
-          path: sindri-engine/game/pkg
-          key: sindri-browser-host-${{ runner.os }}-${{ steps.engine.outputs.ref }}-wasm-pack-0.13.1
+          path: sindri-engine/crates/sindri-player/pkg
+          key: sindri-player-web-${{ runner.os }}-${{ steps.engine.outputs.ref }}-wasm-pack-0.13.1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.18'
 
       - name: Install wasm-pack
         if: steps.browser-host-cache.outputs.cache-hit != 'true'
@@ -68,12 +72,12 @@ jobs:
 
       - name: Type-check Fighting Decay
         working-directory: sindri-engine
-        run: cargo run --quiet --package decay-lsp -- --check ../fighting
+        run: cargo build --quiet --package decay-lsp && cd ../fighting && ../sindri-engine/target/debug/decay-lsp --check .
 
       - name: Build Sindri browser host
         if: steps.browser-host-cache.outputs.cache-hit != 'true'
         working-directory: sindri-engine
-        run: wasm-pack build game --target web --release --out-dir pkg
+        run: wasm-pack build crates/sindri-player --target web --release --out-dir pkg
 
       - name: Export Fighting for web
         working-directory: sindri-engine
@@ -83,15 +87,15 @@ jobs:
         working-directory: sindri-engine
         run: |
           mkdir -p "$RUNNER_TEMP/fighting-pages/pkg"
-          cp -R game/pkg/. "$RUNNER_TEMP/fighting-pages/pkg/"
+          cp -R crates/sindri-player/pkg/. "$RUNNER_TEMP/fighting-pages/pkg/"
           touch "$RUNNER_TEMP/fighting-pages/.nojekyll"
 
       - name: Verify web export
         shell: bash
         run: |
           test -f "$RUNNER_TEMP/fighting-pages/index.html"
-          test -f "$RUNNER_TEMP/fighting-pages/pkg/sindri_causeway.js"
-          test -f "$RUNNER_TEMP/fighting-pages/pkg/sindri_causeway_bg.wasm"
+          test -f "$RUNNER_TEMP/fighting-pages/pkg/sindri_player.js"
+          test -f "$RUNNER_TEMP/fighting-pages/pkg/sindri_player_bg.wasm"
           grep -q '<base href="/fighting/">' "$RUNNER_TEMP/fighting-pages/index.html"
 
       - name: Upload exported game for review
@@ -101,21 +105,15 @@ jobs:
           name: fighting-web-preview
           path: ${{ runner.temp }}/fighting-pages
 
-      - name: Install browser verification tools
+      - name: Start the exported game in a real browser
+        env:
+          SINDRI_BASE_PATH: /fighting/
         run: |
-          npm ci --prefix fighting/tests/web --no-audit --no-fund
-          cd fighting/tests/web
-          npx playwright install --with-deps chromium
-
-      - name: Observe desktop and mobile exported gameplay
-        shell: bash
-        run: |
-          mkdir -p "$RUNNER_TEMP/browser-site"
-          ln -s "$RUNNER_TEMP/fighting-pages" "$RUNNER_TEMP/browser-site/fighting"
-          python3 -m http.server 4173 --directory "$RUNNER_TEMP/browser-site" > "$RUNNER_TEMP/browser-server.log" 2>&1 &
-          server_pid=$!
-          trap 'kill "$server_pid"' EXIT
-          CAPTURE_DIR="$RUNNER_TEMP/fighting-captures" xvfb-run -a -s "-screen 0 1280x720x24" node fighting/tests/web/fighters.mjs
+          npm install --prefix sindri-engine/scripts/browser
+          npx --prefix sindri-engine/scripts/browser playwright install-deps chromium
+          npx --prefix sindri-engine/scripts/browser playwright install chromium
+          mkdir -p "$RUNNER_TEMP/fighting-captures"
+          SINDRI_EXPECT_ASSETS=1 node sindri-engine/scripts/browser/smoke.mjs "$RUNNER_TEMP/fighting-pages" "$RUNNER_TEMP/fighting-captures/title.png"
 
       - name: Upload browser evidence
         if: always()

@@ -288,6 +288,7 @@ script Bedtime {
         card2 = min(card2, ANYBODY - 1.0);
         p1().drive(Driver.Nobody);
         p2().drive(Driver.Nobody);
+        fit();
         World.set_active(e("side-2"), mode != Mode.Story);
         if mode == Mode.Story { Ui.set_text(e("select-title"), "WHO IS NOT TIRED?"); } else { Ui.set_text(e("select-title"), "CHOOSE YOUR FIGHTER"); }
         World.set_active(e("select-secret"), mode == Mode.Story);
@@ -297,6 +298,12 @@ script Bedtime {
     }
 
     // Puts whoever a cursor is on up on their stand.
+    // A squarish window has no room for the cards between the panels.
+    fn fit() {
+        let narrow = Viewport.aspect < 1.6;
+        for name in ["cards", "side-1", "side-2", "side-ok-1", "side-ok-2"] { Ui.set_class(e(name), "narrow", narrow); }
+    }
+
     fn stand(side: number) {
         var card = card1;
         if side == 2.0 { card = card2; }
@@ -340,6 +347,7 @@ script Bedtime {
     }
 
     fn choosing(dt: number) {
+        fit();
         if settle > 0.0 {
             settle -= dt;
             if settle <= 0.0 { start_match(); }

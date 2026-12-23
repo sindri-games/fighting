@@ -204,7 +204,8 @@ def bars():
         image.paste(gradient((s, s), top, bottom), (0, 0), mask)
         image.resize((128, 128), Image.LANCZOS).save(OUT / f"touch-{name}.png")
 
-    # The slab that sweeps across between screens, and shades for the edges.
+    # The slab that sweeps across between screens, and shades for the edges. A
+    # shade's last row is clear: the picture wraps, and would show on the far side.
     w, h = 1024, 256
     wipe = Image.new("RGBA", (w, h))
     d = ImageDraw.Draw(wipe)
@@ -216,7 +217,7 @@ def bars():
         shade = Image.new("RGBA", (8, 128))
         for y in range(128):
             for x in range(8):
-                shade.putpixel((x, y), rgba((22, 10, 48), round(235 * (y / 127) ** 1.5)))
+                shade.putpixel((x, y), rgba((22, 10, 48), round(235 * (y / 126) ** 1.5) if y < 127 else 0))
         shade.rotate(turn, expand=True).save(OUT / f"{name}.png")
     Image.new("RGBA", (4, 4), (255, 255, 255, 255)).save(OUT / "white.png")
 

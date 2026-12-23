@@ -226,7 +226,9 @@ fn every_row_of_the_menu_leads_somewhere() {
 fn everybody_can_be_chosen() {
     let mut game = Game::open(WIDE);
     game.choose(1);
-    for name in ["AGNES", "AMUND", "ALMA", "MOM", "DAD", "TEDDY", "REX", "ANYBODY"] {
+    for name in [
+        "AGNES", "AMUND", "ALMA", "MOM", "DAD", "TEDDY", "REX", "ANYBODY",
+    ] {
         assert_eq!(game.text("side-name-1"), name);
         game.tap(Key::D);
         game.play(0.1);

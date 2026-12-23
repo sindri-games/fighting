@@ -1,0 +1,589 @@
+{
+ "format_version": 1,
+ "metadata": {
+  "name": "p1-amund"
+ },
+ "entities": [
+  {
+   "id": "p1-amund",
+   "name": "p1-amund",
+   "transform_3d": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0.0,
+     -0.241922,
+     0.0,
+     0.970296
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {}
+  },
+  {
+   "id": "p1-amund-hips",
+   "name": "p1-amund-hips",
+   "parent": "p1-amund",
+   "transform_3d": {
+    "position": [
+     0,
+     0.4559,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     -0.034899,
+     0.999391
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/amund-hips.glb",
+     "layer": 0
+    }
+   }
+  },
+  {
+   "id": "p1-amund-body",
+   "name": "p1-amund-body",
+   "parent": "p1-amund-hips",
+   "transform_3d": {
+    "position": [
+     0,
+     0.06,
+     0
+    ],
+    "rotation": [
+     0.008501,
+     0.121572,
+     -0.069237,
+     0.990128
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/amund-body.glb",
+     "layer": 0
+    }
+   }
+  },
+  {
+   "id": "p1-amund-head",
+   "name": "p1-amund-head",
+   "parent": "p1-amund-body",
+   "transform_3d": {
+    "position": [
+     0,
+     0.435,
+     0
+    ],
+    "rotation": [
+     0.004106,
+     -0.052175,
+     0.078352,
+     0.995551
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/amund-head.glb",
+     "layer": 0
+    }
+   }
+  },
+  {
+   "id": "p1-amund-head-hurt",
+   "name": "p1-amund-head-hurt",
+   "parent": "p1-amund-body",
+   "transform_3d": {
+    "position": [
+     0,
+     0.435,
+     0
+    ],
+    "rotation": [
+     0.004106,
+     -0.052175,
+     0.078352,
+     0.995551
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/amund-head-hurt.glb",
+     "layer": 0
+    }
+   },
+   "disabled": true
+  },
+  {
+   "id": "p1-amund-head-sleep",
+   "name": "p1-amund-head-sleep",
+   "parent": "p1-amund-body",
+   "transform_3d": {
+    "position": [
+     0,
+     0.435,
+     0
+    ],
+    "rotation": [
+     0.004106,
+     -0.052175,
+     0.078352,
+     0.995551
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/amund-head-sleep.glb",
+     "layer": 0
+    }
+   },
+   "disabled": true
+  },
+  {
+   "id": "p1-amund-arm-l",
+   "name": "p1-amund-arm-l",
+   "parent": "p1-amund-body",
+   "transform_3d": {
+    "position": [
+     0.0,
+     0.375,
+     -0.2
+    ],
+    "rotation": [
+     0.13078,
+     0.0476,
+     0.338692,
+     0.930548
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/amund-arm.glb",
+     "layer": 0
+    }
+   }
+  },
+  {
+   "id": "p1-amund-hand-l",
+   "name": "p1-amund-hand-l",
+   "parent": "p1-amund-arm-l",
+   "transform_3d": {
+    "position": [
+     0,
+     -0.17,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.62932,
+     0.777146
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/amund-hand.glb",
+     "layer": 0
+    }
+   }
+  },
+  {
+   "id": "p1-amund-thigh-l",
+   "name": "p1-amund-thigh-l",
+   "parent": "p1-amund-hips",
+   "transform_3d": {
+    "position": [
+     0.0,
+     -0.05,
+     -0.105
+    ],
+    "rotation": [
+     0.050781,
+     0.012661,
+     0.24159,
+     0.968966
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/amund-thigh.glb",
+     "layer": 0
+    }
+   }
+  },
+  {
+   "id": "p1-amund-foot-l",
+   "name": "p1-amund-foot-l",
+   "parent": "p1-amund-thigh-l",
+   "transform_3d": {
+    "position": [
+     0,
+     -0.16,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     -0.224951,
+     0.97437
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/amund-foot.glb",
+     "layer": 0
+    }
+   }
+  },
+  {
+   "id": "p1-amund-arm-r",
+   "name": "p1-amund-arm-r",
+   "parent": "p1-amund-body",
+   "transform_3d": {
+    "position": [
+     0.0,
+     0.375,
+     0.2
+    ],
+    "rotation": [
+     -0.133092,
+     -0.04069,
+     0.289526,
+     0.946998
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/amund-arm.glb",
+     "layer": 0
+    }
+   }
+  },
+  {
+   "id": "p1-amund-hand-r",
+   "name": "p1-amund-hand-r",
+   "parent": "p1-amund-arm-r",
+   "transform_3d": {
+    "position": [
+     0,
+     -0.17,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.669131,
+     0.743145
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/amund-hand.glb",
+     "layer": 0
+    }
+   }
+  },
+  {
+   "id": "p1-amund-thigh-r",
+   "name": "p1-amund-thigh-r",
+   "parent": "p1-amund-hips",
+   "transform_3d": {
+    "position": [
+     0.0,
+     -0.05,
+     0.105
+    ],
+    "rotation": [
+     -0.051541,
+     0.009088,
+     -0.17341,
+     0.983458
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/amund-thigh.glb",
+     "layer": 0
+    }
+   }
+  },
+  {
+   "id": "p1-amund-foot-r",
+   "name": "p1-amund-foot-r",
+   "parent": "p1-amund-thigh-r",
+   "transform_3d": {
+    "position": [
+     0,
+     -0.16,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     -0.121869,
+     0.992546
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/amund-foot.glb",
+     "layer": 0
+    }
+   }
+  },
+  {
+   "id": "p1-amund-pillow",
+   "name": "p1-amund-pillow",
+   "parent": "p1-amund-hand-r",
+   "transform_3d": {
+    "position": [
+     0.03,
+     -0.21,
+     0.0
+    ],
+    "rotation": [
+     -0.007292,
+     0.104274,
+     0.069374,
+     0.992099
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/amund-pillow.glb",
+     "layer": 0
+    }
+   }
+  },
+  {
+   "id": "p1-amund-bolster",
+   "name": "p1-amund-bolster",
+   "parent": "p1-amund-hand-r",
+   "transform_3d": {
+    "position": [
+     0.03,
+     -0.21,
+     0.0
+    ],
+    "rotation": [
+     -0.007292,
+     0.104274,
+     0.069374,
+     0.992099
+    ],
+    "scale": [
+     1.04,
+     1.04,
+     1.04
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/pillow-bolster.glb",
+     "layer": 0
+    }
+   },
+   "disabled": true
+  },
+  {
+   "id": "p1-amund-cushion",
+   "name": "p1-amund-cushion",
+   "parent": "p1-amund-hand-r",
+   "transform_3d": {
+    "position": [
+     0.03,
+     -0.21,
+     0.0
+    ],
+    "rotation": [
+     -0.007292,
+     0.104274,
+     0.069374,
+     0.992099
+    ],
+    "scale": [
+     1.04,
+     1.04,
+     1.04
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/pillow-cushion.glb",
+     "layer": 0
+    }
+   },
+   "disabled": true
+  },
+  {
+   "id": "p1-amund-giant",
+   "name": "p1-amund-giant",
+   "parent": "p1-amund-hand-r",
+   "transform_3d": {
+    "position": [
+     0.03,
+     -0.21,
+     0.0
+    ],
+    "rotation": [
+     -0.007292,
+     0.104274,
+     0.069374,
+     0.992099
+    ],
+    "scale": [
+     1.04,
+     1.04,
+     1.04
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/pillow-giant.glb",
+     "layer": 0
+    }
+   },
+   "disabled": true
+  },
+  {
+   "id": "p1-amund-donut",
+   "name": "p1-amund-donut",
+   "parent": "p1-amund-hand-r",
+   "transform_3d": {
+    "position": [
+     0.03,
+     -0.21,
+     0.0
+    ],
+    "rotation": [
+     -0.007292,
+     0.104274,
+     0.069374,
+     0.992099
+    ],
+    "scale": [
+     1.04,
+     1.04,
+     1.04
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/pillow-donut.glb",
+     "layer": 0
+    }
+   },
+   "disabled": true
+  },
+  {
+   "id": "p1-amund-star",
+   "name": "p1-amund-star",
+   "parent": "p1-amund-hand-r",
+   "transform_3d": {
+    "position": [
+     0.03,
+     -0.21,
+     0.0
+    ],
+    "rotation": [
+     -0.007292,
+     0.104274,
+     0.069374,
+     0.992099
+    ],
+    "scale": [
+     1.04,
+     1.04,
+     1.04
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/pillow-star.glb",
+     "layer": 0
+    }
+   },
+   "disabled": true
+  }
+ ]
+}

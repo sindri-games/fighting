@@ -47,6 +47,22 @@ shared fn turned(rx: number, ry: number, rz: number) -> Quat {
 }
 
 script Fighter {
+    // Everybody in every outfit; only the one that is up is in the world.
+    @export let agnes_own: Prefab;
+    @export let agnes_alt: Prefab;
+    @export let agnes_fun: Prefab;
+    @export let amund_own: Prefab;
+    @export let amund_alt: Prefab;
+    @export let amund_fun: Prefab;
+    @export let dad_own: Prefab;
+    @export let dad_alt: Prefab;
+    @export let dad_fun: Prefab;
+    @export let teddy_own: Prefab;
+    @export let teddy_alt: Prefab;
+    @export let teddy_fun: Prefab;
+    @export let rex_own: Prefab;
+    @export let rex_alt: Prefab;
+    @export let rex_fun: Prefab;
     @export let side: number = 1.0;
 
     var driver = Driver.Nobody;
@@ -108,6 +124,12 @@ script Fighter {
     var heads: List<Entity> = [];
     var limbs: List<Entity> = [];
     var pillow: Entity = null;
+    var outfit: number = 0.0;
+    var rig_name: String = "";
+    var held: number = 0.0;
+    var stuffing: Pillow = Pillow(slow: 1.0, power: 1.0, arm: 0.0, push: 1.0, giggle: 1.0, leak: 1.0, ready: 1.0);
+    // How much further than most it reaches, for whoever plans its moves.
+    var arm: number = 0.0;
     var mood: number = 0.0;
     var now: List<number> = [];
     var yaw: number = -28.0;
@@ -120,7 +142,7 @@ script Fighter {
     fn start() {
         ball = World.find("p" + side + "-ball");
         now = pose_of(Pose.Stand);
-        if side == 1.0 { dress(Who.Agnes, false); } else { dress(Who.Dad, false); }
+        if side == 1.0 { dress(Who.Agnes, 0.0, 0.0); } else { dress(Who.Dad, 0.0, 0.0); }
     }
 
     fn rival() -> Entity {
@@ -130,18 +152,37 @@ script Fighter {
 
     // --- Being somebody -----------------------------------------------------
 
-    fn dress(someone: Who, second: bool) {
+    fn rig_of(who: Who, wearing: number) -> Prefab {
+        let rigs = match who {
+            Who.Agnes => [this.agnes_own, this.agnes_alt, this.agnes_fun],
+            Who.Amund => [this.amund_own, this.amund_alt, this.amund_fun],
+            Who.Dad => [this.dad_own, this.dad_alt, this.dad_fun],
+            Who.Teddy => [this.teddy_own, this.teddy_alt, this.teddy_fun],
+            Who.Rex => [this.rex_own, this.rex_alt, this.rex_fun],
+        };
+        return rigs[wearing];
+    }
+
+    fn dress(someone: Who, wearing: number, holding: number) {
         who = someone;
         body = body_of(someone);
         tall = body.tall;
-        if rig != null { World.set_active(rig, false); }
         var name = "p" + side + "-" + slug_of(someone);
-        if second { name = name + "-alt"; }
-        rig = World.find(name);
+        name = name + outfit_slug(wearing);
+        outfit = wearing;
+        held = holding;
+        stuffing = pillow_of(holding);
+        arm = body.arm + stuffing.arm;
+        if rig == null || rig_name != name {
+            if rig != null { World.despawn(rig); }
+            rig = World.spawn_child(rig_of(someone, wearing), World.find("p" + side));
+            rig_name = name;
+        }
         World.set_active(rig, true);
         hips = World.find(name + "-hips");
         chest = World.find(name + "-body");
-        pillow = World.find(name + "-pillow");
+        for i in 0..PILLOWS { World.set_active(World.find(name + "-" + pillow_slug(i)), i == holding); }
+        pillow = World.find(name + "-" + pillow_slug(holding));
         heads = [World.find(name + "-head"), World.find(name + "-head-hurt"), World.find(name + "-head-sleep")];
         limbs = [];
         for part in ["arm-r", "hand-r", "arm-l", "hand-l", "thigh-r", "foot-r", "thigh-l", "foot-l"] {
@@ -194,6 +235,8 @@ script Fighter {
     // Picked: a hop for joy.
     fn ready_up() { squash = 0.35; hyped = 1.2; }
     var hyped: number = 0.0;
+    // Trying things on: turned side on, with the pillow held out to be seen.
+    var trying: bool = false;
     fn sleepy() { go(Act.Asleep); vx = 0.0; }
 
     fn go(next: Act) {
@@ -210,7 +253,7 @@ script Fighter {
     }
 
     fn key(name: String) -> bool { return Input.Keyboard.just_pressed(name); }
-    fn held(name: String) -> bool { return Input.Keyboard.is_down(name); }
+    fn holding_key(name: String) -> bool { return Input.Keyboard.is_down(name); }
     fn button(name: String) -> bool {
         let e = World.find(name);
         return e != null && World.is_active(e) && Ui.is_held(e);
@@ -225,12 +268,12 @@ script Fighter {
         let arrows = driver != Driver.One;
         if wasd {
             across += Input.Keyboard.axis("A", "D");
-            down = held("S");
+            down = holding_key("S");
             up = key("W");
         }
         if arrows {
             across += Input.Keyboard.axis("ArrowLeft", "ArrowRight");
-            down = down || held("ArrowDown");
+            down = down || holding_key("ArrowDown");
             up = up || key("ArrowUp");
         }
         if driver == Driver.One {
@@ -536,7 +579,7 @@ script Fighter {
         act = Act.Swing;
         t = 0.0;
         kind = what;
-        move = move_of(what, who);
+        move = move_of(what, who, held);
         landed = 0.0;
         blows = 0.0;
         again = 0.0;
@@ -656,7 +699,7 @@ script Fighter {
         let at_y = clamp(y + (move.low + move.high) * 0.5, foe.y + 0.25, foe.y + max(0.35, foe.tall - 0.25));
         if stopped_by(foe) {
             landed = 2.0;
-            let perfect = foe.guard_age < PERFECT;
+            let perfect = foe.guard_age < PERFECT * foe.stuffing.ready;
             foe.guarded(move.damage * 0.12, face * (move.push * 0.7 + 1.0), 0.14 + move.weight * 0.16, perfect);
             if perfect {
                 Struck.emit(at_x, at_y, 0.5, 2.0, face);
@@ -672,7 +715,7 @@ script Fighter {
                 Fight.freeze = 0.05;
                 Audio.play("audio/block.wav", 0.6);
                 vx -= face * move.push * 0.35;
-                giggle = min(FULL, giggle + move.damage * 0.35);
+                giggle = min(FULL, giggle + move.damage * 0.35 * stuffing.giggle);
             }
             return true;
         }
@@ -700,7 +743,7 @@ script Fighter {
         var up = loft;
         if foe.y > 0.05 && up < 3.4 { up = 3.4; }
         foe.struck(worth, face * push, up, stun, weight);
-        giggle = min(FULL, giggle + damage * 1.0);
+        giggle = min(FULL, giggle + damage * stuffing.giggle);
         Fight.freeze = 0.055 + weight * 0.085;
         if caught { Fight.freeze += 0.04; }
         Struck.emit(at_x, at_y, weight, 0.0, face);
@@ -714,7 +757,7 @@ script Fighter {
         hp -= damage;
         taken += 1.0;
         taken_damage += damage;
-        giggle = min(FULL, giggle + damage * 0.7);
+        giggle = min(FULL, giggle + damage * 0.7 * stuffing.giggle);
         guarding = false;
         squash = 0.12 + weight * 0.2;
         if Fight.practice && hp < 1.0 { hp = 1.0; }
@@ -753,10 +796,10 @@ script Fighter {
             return;
         }
         // A guard never loses a round by itself.
-        hp = max(1.0, hp - chip);
+        hp = max(1.0, hp - chip * stuffing.leak);
         go(Act.Guard);
-        span = stun;
-        vx = push;
+        span = stun * (0.6 + 0.4 * stuffing.leak);
+        vx = push * (0.5 + 0.5 * stuffing.leak);
         guard_age = 1.0;
         squash = 0.08;
     }
@@ -945,7 +988,7 @@ script Fighter {
             Act.Down => { target = Pose.Down; rate = 18.0; face_like = 1.0; if out { face_like = 2.0; } }
             Act.Rise => { target = Pose.Crouch; rate = 18.0; }
             Act.Cheer => { target = Pose.Win; rate = 11.0; wants_yaw = -90.0 - (90.0 + facing_yaw()) * 0.2; }
-            Act.Show => { hyped -= dt; target = Pose.Show; if hyped > 0.0 { target = Pose.Win; } rate = 9.0; wants_yaw = -90.0 - (90.0 + facing_yaw()) * -0.45; }
+            Act.Show => { hyped -= dt; target = Pose.Show; if hyped > 0.0 { target = Pose.Win; } rate = 9.0; wants_yaw = -90.0 - (90.0 + facing_yaw()) * -0.45; if trying && hyped <= 0.0 { if side == 1.0 { target = Pose.OfferAcross; } else { target = Pose.Offer; wants_yaw = -90.0 + (90.0 + facing_yaw()) * 0.66; } } }
             Act.Asleep => { target = Pose.Down; rate = 16.0; face_like = 2.0; }
         }
         look_like(face_like);

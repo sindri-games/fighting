@@ -30,8 +30,12 @@ script Bedtime {
     // Choosing: each side's card, and whether it is settled.
     var card1: number = 0.0;
     var card2: number = 2.0;
-    var set1: bool = false;
-    var set2: bool = false;
+    // Where each side is: 0 picking somebody, 1 dressing them, 2 ready.
+    var stage: List<number> = [0.0, 0.0];
+    // Which row it is on while dressing: 0 the outfit, 1 the pillow.
+    var part: List<number> = [0.0, 0.0];
+    var wearing: List<number> = [0.0, 0.0];
+    var holding: List<number> = [0.0, 0.0];
     var who1 = Who.Agnes;
     var who2 = Who.Dad;
     var settle: number = 0.0;
@@ -190,8 +194,8 @@ script Bedtime {
 
     // Two of them squaring up at home, behind the title and the menu.
     fn pose_room() {
-        p1().dress(Who.Agnes, false);
-        p2().dress(Who.Dad, false);
+        p1().dress(Who.Agnes, 0.0, 0.0);
+        p2().dress(Who.Dad, 0.0, 0.0);
         p1().drive(Driver.Nobody);
         p2().drive(Driver.Nobody);
         if screen == Screen.Title {
@@ -280,8 +284,8 @@ script Bedtime {
     fn open_select() {
         Shot.view = View.Stage;
         play("audio/select.ogg");
-        set1 = false;
-        set2 = false;
+        stage = [0.0, 0.0];
+        part = [0.0, 0.0];
         settle = 0.0;
         dim_to = 0.0;
         card1 = min(card1, ANYBODY - 1.0);
@@ -297,16 +301,36 @@ script Bedtime {
         mark();
     }
 
-    // Puts whoever a cursor is on up on their stand.
     // A squarish window has no room for the cards between the panels.
     fn fit() {
         let narrow = Viewport.aspect < 1.6;
-        for name in ["cards", "side-1", "side-2", "side-ok-1", "side-ok-2"] { Ui.set_class(e(name), "narrow", narrow); }
+        for name in ["cards", "select-prompt-box", "side-1", "side-2", "side-ok-1", "side-ok-2", "gear-go-1", "gear-go-2"] { Ui.set_class(e(name), "narrow", narrow); }
     }
 
+    fn card_of(side: number) -> number { if side == 2.0 { return card2; } return card1; }
+
+    // Two of the same person never dress the same: the second one changes.
+    fn second_outfit(twins: bool) -> number {
+        if twins && wearing[0] == wearing[1] { return (wearing[1] + 1.0) % OUTFITS; }
+        return wearing[1];
+    }
+
+    // What this side last chose for whoever it is looking at.
+    fn recall(side: number) {
+        let who = who_at(card_of(side));
+        if side == 2.0 && mode != Mode.Duo {
+            wearing[1] = 0.0;
+            holding[1] = favourite(who);
+            if mode == Mode.Practice { holding[1] = 0.0; }
+            return;
+        }
+        wearing[side - 1.0] = Save.number("outfit-" + slug_of(who) + "-" + side, 0.0);
+        holding[side - 1.0] = Save.number("pillow-" + slug_of(who) + "-" + side, 0.0);
+    }
+
+    // Puts whoever a cursor is on up on their stand.
     fn stand(side: number) {
-        var card = card1;
-        if side == 2.0 { card = card2; }
+        let card = card_of(side);
         let random = card == ANYBODY;
         World.set_active(e("mystery-" + side), random);
         if random {
@@ -317,32 +341,60 @@ script Bedtime {
             for s in ["speed", "power", "reach"] { Ui.set_fill(e(s + "-" + side), 1.0); }
             return;
         }
-        let who = who_at(card);
-        let f = Fighter.on(e("p" + side));
-        f.dress(who, side == 2.0 && who_at(card1) == who && card1 != ANYBODY);
-        f.show();
-        Ui.set_text(e("side-name-" + side), name_of(who));
-        Ui.set_text(e("side-line-" + side), line_of(who));
-        Ui.set_text(e("side-move-" + side), special_of(who));
+        recall(side);
+        Ui.set_text(e("side-name-" + side), name_of(who_at(card)));
+        Ui.set_text(e("side-move-" + side), special_of(who_at(card)));
+        wear(side);
+        Fighter.on(e("p" + side)).show();
+    }
+
+    // Dresses them, and shows what the pillow does to them.
+    fn wear(side: number) {
+        let who = who_at(card_of(side));
+        var outfit = wearing[side - 1.0];
+        if side == 2.0 { outfit = second_outfit(card1 == card2); }
+        let pillow = holding[side - 1.0];
+        Fighter.on(e("p" + side)).dress(who, outfit, pillow);
+        if stage[side - 1.0] == 0.0 { Ui.set_text(e("side-line-" + side), line_of(who)); }
+        else { Ui.set_text(e("side-line-" + side), pillow_line(pillow)); }
+        Ui.set_text(e("gear-name-0-" + side), outfit_name(who, outfit));
+        Ui.set_text(e("gear-name-1-" + side), pillow_name(pillow));
         let b = body_of(who);
-        Ui.set_fill(e("speed-" + side), clamp((b.walk - 1.6) / 2.0, 0.1, 1.0));
-        Ui.set_fill(e("power-" + side), clamp((b.power - 0.55) / 0.7, 0.1, 1.0));
-        Ui.set_fill(e("reach-" + side), clamp(0.4 + b.arm * 1.4, 0.1, 1.0));
+        let p = pillow_of(pillow);
+        Ui.set_fill(e("speed-" + side), clamp((b.walk - 1.6) / 2.2 - (p.slow - 1.0) * 1.1, 0.08, 1.0));
+        Ui.set_fill(e("power-" + side), clamp(b.power * p.power - 0.55, 0.08, 1.0));
+        Ui.set_fill(e("reach-" + side), clamp(0.24 + (b.arm + p.arm) * 1.05, 0.08, 1.0));
     }
 
     fn mark() {
+        let story = mode == Mode.Story;
+        let duo = mode == Mode.Duo;
         for i in 0..CARDS {
             let c = e("card-" + i);
             Ui.set_class(c, "one", i == card1);
-            Ui.set_class(c, "two", i == card2 && (mode == Mode.Duo || set1) && mode != Mode.Story);
+            Ui.set_class(c, "two", i == card2 && (duo || stage[0] == 2.0) && !story);
         }
-        Ui.set_class(e("side-1"), "set", set1);
-        Ui.set_class(e("side-2"), "set", set2);
-        World.set_active(e("side-ok-1"), set1);
-        World.set_active(e("side-ok-2"), set2);
+        // The cards make way while the only person choosing is dressing.
+        World.set_active(e("cards"), stage[0] == 0.0 || !story && stage[1] == 0.0 && (duo || stage[0] == 2.0));
+        for side in 1..3 {
+            let at = stage[side - 1.0];
+            let dressing = at == 1.0;
+            Ui.set_class(e("side-" + side), "geared", dressing);
+            Ui.set_class(e("side-" + side), "thumbs", dressing && touching);
+            Ui.set_class(e("gear-go-" + side), "thumbs", touching);
+            Fighter.on(e("p" + side)).trying = dressing;
+            World.set_active(e("gear-0-" + side), dressing);
+            World.set_active(e("gear-1-" + side), dressing);
+            World.set_active(e("stat-move-" + side), !dressing);
+            World.set_active(e("gear-go-" + side), dressing);
+            World.set_active(e("side-ok-" + side), at == 2.0);
+            for row in 0..2 { Ui.set_class(e("gear-" + row + "-" + side), "on", part[side - 1.0] == row); }
+        }
         var prompt = "J  choose      Esc  back";
-        if mode != Mode.Story && mode != Mode.Duo && set1 { prompt = "Now pick a rival"; }
-        if mode == Mode.Duo { prompt = "Player 1:  A  D  and  F          Player 2:  arrows  and  J"; }
+        if stage[0] == 1.0 { prompt = "Arrows  change      J  ready"; }
+        if !story && !duo && stage[0] == 2.0 { prompt = "Now pick a rival"; }
+        if duo { prompt = "Player 1:  WASD  and  F          Player 2:  arrows  and  J"; }
+        if touching && stage[0] == 1.0 { prompt = ""; }
         Ui.set_text(e("select-prompt"), prompt);
     }
 
@@ -353,53 +405,140 @@ script Bedtime {
             if settle <= 0.0 { start_match(); }
             return;
         }
-        if back {
-            if set1 && mode != Mode.Duo { set1 = false; mark(); tick(); return; }
-            leave(Screen.Menu);
-            return;
-        }
-        var way1 = 0.0;
-        var way2 = 0.0;
-        var yes1 = false;
-        var yes2 = false;
+        if back { step_back(); return; }
         if mode == Mode.Duo {
-            if pressed("A") || Gamepad.just_pressed(1.0, "dpad_left") { way1 = -1.0; }
-            if pressed("D") || Gamepad.just_pressed(1.0, "dpad_right") { way1 = 1.0; }
-            if pressed("ArrowLeft") || Gamepad.just_pressed(2.0, "dpad_left") { way2 = -1.0; }
-            if pressed("ArrowRight") || Gamepad.just_pressed(2.0, "dpad_right") { way2 = 1.0; }
-            yes1 = pressed("F") || pressed("Space") || Gamepad.just_pressed(1.0, "south");
-            yes2 = pressed("J") || pressed("Enter") || Gamepad.just_pressed(2.0, "south");
+            // One set of keys each, or a pad.
+            var x = 0.0;
+            var y = 0.0;
+            if pressed("A") || Gamepad.just_pressed(1.0, "dpad_left") { x = -1.0; }
+            if pressed("D") || Gamepad.just_pressed(1.0, "dpad_right") { x = 1.0; }
+            if pressed("W") || pressed("S") || Gamepad.just_pressed(1.0, "dpad_up") || Gamepad.just_pressed(1.0, "dpad_down") { y = 1.0; }
+            order(1.0, x, y, pressed("F") || pressed("Space") || Gamepad.just_pressed(1.0, "south"));
+            x = 0.0;
+            y = 0.0;
+            if pressed("ArrowLeft") || Gamepad.just_pressed(2.0, "dpad_left") { x = -1.0; }
+            if pressed("ArrowRight") || Gamepad.just_pressed(2.0, "dpad_right") { x = 1.0; }
+            if pressed("ArrowUp") || pressed("ArrowDown") || Gamepad.just_pressed(2.0, "dpad_up") || Gamepad.just_pressed(2.0, "dpad_down") { y = 1.0; }
+            order(2.0, x, y, pressed("J") || pressed("Enter") || Gamepad.just_pressed(2.0, "south"));
         } else {
-            var way = 0.0;
-            if left { way = -1.0; }
-            if right { way = 1.0; }
-            if set1 { way2 = way; yes2 = ok; } else { way1 = way; yes1 = ok; }
+            var x = 0.0;
+            var y = 0.0;
+            if left { x = -1.0; }
+            if right { x = 1.0; }
+            if up || down { y = 1.0; }
+            if stage[0] < 2.0 { order(1.0, x, y, ok); } else { order(2.0, x, y, ok); }
         }
+        clicks();
+        if stage[0] == 2.0 && (stage[1] == 2.0 || mode == Mode.Story) { settle = 0.8; }
+    }
+
+    // One step back: whoever is dressing or ready goes back a stage, else the menu.
+    fn step_back() {
+        if stage[0] == 0.0 && stage[1] == 0.0 { leave(Screen.Menu); return; }
+        tick();
+        if mode == Mode.Duo {
+            for i in 0..2 { stage[i] = max(0.0, stage[i] - 1.0); wear_if(i + 1.0); }
+        } else {
+            stage[0] = stage[0] - 1.0;
+            wear_if(1.0);
+        }
+        mark();
+    }
+    fn wear_if(side: number) { if card_of(side) != ANYBODY { wear(side); } }
+
+    // What one side's keys ask for: across, up or down, and yes.
+    fn order(side: number, x: number, y: number, yes: bool) {
+        let i = side - 1.0;
+        if stage[i] == 0.0 {
+            if x != 0.0 { look(side, (card_of(side) + x + CARDS) % CARDS); }
+            if yes { pick_card(side); }
+        } else if stage[i] == 1.0 {
+            if y != 0.0 { part[i] = 1.0 - part[i]; tick(); mark(); }
+            if x != 0.0 { change(side, part[i], x); }
+            if yes { settled(side); }
+        }
+    }
+
+    fn clicks() {
+        // A first click on a card looks, a second one on the same card chooses.
+        var side = 1.0;
+        if stage[0] > 0.0 && (mode == Mode.Duo || stage[0] == 2.0) { side = 2.0; }
         for i in 0..CARDS {
-            if Ui.is_pressed(e("card-" + i)) {
-                // A first click looks, a second one on the same card chooses.
-                if !set1 { if card1 == i { yes1 = true; } else { way1 = i - card1; } }
-                else if !set2 && mode != Mode.Story { if card2 == i { yes2 = true; } else { way2 = i - card2; } }
+            if Ui.is_pressed(e("card-" + i)) && stage[side - 1.0] == 0.0 && !(side == 2.0 && mode == Mode.Story) {
+                if card_of(side) == i { pick_card(side); } else { look(side, i); }
+                return;
             }
         }
-        if way1 != 0.0 && !set1 { card1 = (card1 + way1 + CARDS) % CARDS; tick(); stand(1.0); if mode != Mode.Story && card2 < ANYBODY { stand(2.0); } mark(); }
-        if way2 != 0.0 && !set2 { card2 = (card2 + way2 + CARDS) % CARDS; tick(); stand(2.0); mark(); }
-        if yes1 && !set1 {
-            if card1 == ANYBODY { card1 = Random.int(0.0, ANYBODY - 1.0); stand(1.0); }
-            set1 = true;
-            click();
-            Audio.play("audio/" + slug_of(who_at(card1)) + ".wav", 0.7);
-            p1().ready_up();
-            mark();
-        } else if yes2 && !set2 && mode != Mode.Story {
-            if card2 == ANYBODY { card2 = Random.int(0.0, ANYBODY - 1.0); stand(2.0); }
-            set2 = true;
-            click();
-            Audio.play("audio/" + slug_of(who_at(card2)) + ".wav", 0.7);
-            p2().ready_up();
-            mark();
+        for s in 1..3 {
+            if stage[s - 1.0] != 1.0 { continue; }
+            for row in 0..2 {
+                var way = 0.0;
+                if Ui.is_pressed(e("gear-prev-" + row + "-" + s)) { way = -1.0; }
+                if Ui.is_pressed(e("gear-next-" + row + "-" + s)) { way = 1.0; }
+                if way != 0.0 { part[s - 1.0] = row; change(s, row, way); mark(); return; }
+            }
+            if Ui.is_pressed(e("gear-go-" + s)) { settled(s); return; }
         }
-        if set1 && (set2 || mode == Mode.Story) { settle = 0.8; }
+    }
+
+    fn look(side: number, card: number) {
+        if side == 1.0 { card1 = card; } else { card2 = card; }
+        tick();
+        stand(side);
+        if side == 1.0 && mode != Mode.Story && card2 != ANYBODY { wear(2.0); }
+        mark();
+    }
+
+    fn pick_card(side: number) {
+        let i = side - 1.0;
+        let anybody = card_of(side) == ANYBODY;
+        if anybody {
+            let who = Random.int(0.0, ANYBODY - 1.0);
+            if side == 1.0 { card1 = who; } else { card2 = who; }
+            stand(side);
+            wearing[i] = Random.int(0.0, OUTFITS - 1.0);
+            holding[i] = Random.int(0.0, PILLOWS - 1.0);
+        }
+        Audio.play("audio/" + slug_of(who_at(card_of(side))) + ".wav", 0.7);
+        // A rival brings a pillow of its own.
+        if side == 2.0 && mode != Mode.Duo { stage[i] = 1.0; wear(side); settled(side); return; }
+        stage[i] = 1.0;
+        wear(side);
+        click();
+        mark();
+    }
+
+    fn change(side: number, row: number, way: number) {
+        let i = side - 1.0;
+        if row == 0.0 {
+            var next = (wearing[i] + way + OUTFITS) % OUTFITS;
+            // The second of two twins skips what the first has on.
+            if side == 2.0 && card1 == card2 {
+                next = (second_outfit(true) + way + OUTFITS) % OUTFITS;
+                if next == wearing[0] { next = (next + way + OUTFITS) % OUTFITS; }
+            }
+            wearing[i] = next;
+        } else {
+            holding[i] = (holding[i] + way + PILLOWS) % PILLOWS;
+        }
+        tick();
+        wear(side);
+        Fighter.on(e("p" + side)).squash = 0.22;
+        if side == 1.0 && mode != Mode.Story && card1 == card2 { wear(2.0); }
+    }
+
+    fn settled(side: number) {
+        let i = side - 1.0;
+        stage[i] = 2.0;
+        if side == 1.0 || mode == Mode.Duo {
+            let slug = slug_of(who_at(card_of(side)));
+            Save.set_number("outfit-" + slug + "-" + side, wearing[i]);
+            Save.set_number("pillow-" + slug + "-" + side, holding[i]);
+        }
+        click();
+        Fighter.on(e("p" + side)).ready_up();
+        wear(side);
+        mark();
     }
 
     fn start_match() {
@@ -420,6 +559,10 @@ script Bedtime {
 
     fn next_rung() {
         who2 = who_at(ladder[rung]);
+        wearing[1] = 0.0;
+        holding[1] = favourite(who2);
+        // The last one is you, down to the pillow.
+        if who2 == who1 { holding[1] = holding[0]; }
         Cpu.level = level * 0.85 + rung * 0.36;
     }
 
@@ -427,8 +570,8 @@ script Bedtime {
 
     fn open_versus() {
         Shot.view = View.Versus;
-        p1().dress(who1, false);
-        p2().dress(who2, who1 == who2);
+        p1().dress(who1, wearing[0], holding[0]);
+        p2().dress(who2, second_outfit(who1 == who2), holding[1]);
         p1().show();
         p2().show();
         Ui.set_text(e("versus-name-1"), name_of(who1));
@@ -450,8 +593,8 @@ script Bedtime {
     fn open_match() {
         play("audio/fight.ogg");
         Shot.view = View.Fight;
-        p1().dress(who1, false);
-        p2().dress(who2, who1 == who2);
+        p1().dress(who1, wearing[0], holding[0]);
+        p2().dress(who2, second_outfit(who1 == who2), holding[1]);
         Fight.practice = mode == Mode.Practice;
         p1().giggle = 0.0;
         p2().giggle = 0.0;
@@ -786,7 +929,7 @@ script Bedtime {
 
     fn open_ending() {
         Shot.view = View.Sleep;
-        p1().dress(who1, false);
+        p1().dress(who1, wearing[0], holding[0]);
         p1().begin(-0.8, true);
         p2().begin(0.8, true);
         p1().sleepy();

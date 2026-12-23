@@ -106,7 +106,7 @@ script Brain {
     fn think(me: Fighter, foe: Fighter, gap: number, toward: number, s: number) {
         wait = Random.range(0.16, 0.62 - s * 0.32);
         me.low = false;
-        let near = 0.95 + me.body.arm + foe.body.half;
+        let near = 0.95 + me.arm + foe.body.half;
         if me.giggle >= 100.0 && gap < 2.6 && foe.act != Act.Down && chance(0.25 + s * 0.4) {
             me.ask(Kind.Super);
             plan = 0.0;
@@ -136,7 +136,7 @@ script Brain {
 
     fn steer(me: Fighter, gap: number, toward: number) {
         me.stick = 0.0;
-        if plan == 1.0 && gap > 0.8 + me.body.arm { me.stick = toward; }
+        if plan == 1.0 && gap > 0.8 + me.arm { me.stick = toward; }
         if plan == 2.0 { me.stick = -toward; }
         if plan == 4.0 {
             me.stick = toward;

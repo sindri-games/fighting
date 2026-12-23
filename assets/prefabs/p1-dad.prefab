@@ -1,0 +1,589 @@
+{
+ "format_version": 1,
+ "metadata": {
+  "name": "p1-dad"
+ },
+ "entities": [
+  {
+   "id": "p1-dad",
+   "name": "p1-dad",
+   "transform_3d": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0.0,
+     -0.241922,
+     0.0,
+     0.970296
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {}
+  },
+  {
+   "id": "p1-dad-hips",
+   "name": "p1-dad-hips",
+   "parent": "p1-dad",
+   "transform_3d": {
+    "position": [
+     0,
+     0.9021,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     -0.034899,
+     0.999391
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/dad-hips.glb",
+     "layer": 0
+    }
+   }
+  },
+  {
+   "id": "p1-dad-body",
+   "name": "p1-dad-body",
+   "parent": "p1-dad-hips",
+   "transform_3d": {
+    "position": [
+     0,
+     0.1,
+     0
+    ],
+    "rotation": [
+     0.008501,
+     0.121572,
+     -0.069237,
+     0.990128
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/dad-body.glb",
+     "layer": 0
+    }
+   }
+  },
+  {
+   "id": "p1-dad-head",
+   "name": "p1-dad-head",
+   "parent": "p1-dad-body",
+   "transform_3d": {
+    "position": [
+     0,
+     0.8,
+     0
+    ],
+    "rotation": [
+     0.004106,
+     -0.052175,
+     0.078352,
+     0.995551
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/dad-head.glb",
+     "layer": 0
+    }
+   }
+  },
+  {
+   "id": "p1-dad-head-hurt",
+   "name": "p1-dad-head-hurt",
+   "parent": "p1-dad-body",
+   "transform_3d": {
+    "position": [
+     0,
+     0.8,
+     0
+    ],
+    "rotation": [
+     0.004106,
+     -0.052175,
+     0.078352,
+     0.995551
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/dad-head-hurt.glb",
+     "layer": 0
+    }
+   },
+   "disabled": true
+  },
+  {
+   "id": "p1-dad-head-sleep",
+   "name": "p1-dad-head-sleep",
+   "parent": "p1-dad-body",
+   "transform_3d": {
+    "position": [
+     0,
+     0.8,
+     0
+    ],
+    "rotation": [
+     0.004106,
+     -0.052175,
+     0.078352,
+     0.995551
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/dad-head-sleep.glb",
+     "layer": 0
+    }
+   },
+   "disabled": true
+  },
+  {
+   "id": "p1-dad-arm-l",
+   "name": "p1-dad-arm-l",
+   "parent": "p1-dad-body",
+   "transform_3d": {
+    "position": [
+     0.0,
+     0.6,
+     -0.4
+    ],
+    "rotation": [
+     0.13078,
+     0.0476,
+     0.338692,
+     0.930548
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/dad-arm.glb",
+     "layer": 0
+    }
+   }
+  },
+  {
+   "id": "p1-dad-hand-l",
+   "name": "p1-dad-hand-l",
+   "parent": "p1-dad-arm-l",
+   "transform_3d": {
+    "position": [
+     0,
+     -0.3,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.62932,
+     0.777146
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/dad-hand.glb",
+     "layer": 0
+    }
+   }
+  },
+  {
+   "id": "p1-dad-thigh-l",
+   "name": "p1-dad-thigh-l",
+   "parent": "p1-dad-hips",
+   "transform_3d": {
+    "position": [
+     0.0,
+     -0.08,
+     -0.15
+    ],
+    "rotation": [
+     0.050781,
+     0.012661,
+     0.24159,
+     0.968966
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/dad-thigh.glb",
+     "layer": 0
+    }
+   }
+  },
+  {
+   "id": "p1-dad-foot-l",
+   "name": "p1-dad-foot-l",
+   "parent": "p1-dad-thigh-l",
+   "transform_3d": {
+    "position": [
+     0,
+     -0.36,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     -0.224951,
+     0.97437
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/dad-foot.glb",
+     "layer": 0
+    }
+   }
+  },
+  {
+   "id": "p1-dad-arm-r",
+   "name": "p1-dad-arm-r",
+   "parent": "p1-dad-body",
+   "transform_3d": {
+    "position": [
+     0.0,
+     0.6,
+     0.4
+    ],
+    "rotation": [
+     -0.133092,
+     -0.04069,
+     0.289526,
+     0.946998
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/dad-arm.glb",
+     "layer": 0
+    }
+   }
+  },
+  {
+   "id": "p1-dad-hand-r",
+   "name": "p1-dad-hand-r",
+   "parent": "p1-dad-arm-r",
+   "transform_3d": {
+    "position": [
+     0,
+     -0.3,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.669131,
+     0.743145
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/dad-hand.glb",
+     "layer": 0
+    }
+   }
+  },
+  {
+   "id": "p1-dad-thigh-r",
+   "name": "p1-dad-thigh-r",
+   "parent": "p1-dad-hips",
+   "transform_3d": {
+    "position": [
+     0.0,
+     -0.08,
+     0.15
+    ],
+    "rotation": [
+     -0.051541,
+     0.009088,
+     -0.17341,
+     0.983458
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/dad-thigh.glb",
+     "layer": 0
+    }
+   }
+  },
+  {
+   "id": "p1-dad-foot-r",
+   "name": "p1-dad-foot-r",
+   "parent": "p1-dad-thigh-r",
+   "transform_3d": {
+    "position": [
+     0,
+     -0.36,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     -0.121869,
+     0.992546
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/dad-foot.glb",
+     "layer": 0
+    }
+   }
+  },
+  {
+   "id": "p1-dad-pillow",
+   "name": "p1-dad-pillow",
+   "parent": "p1-dad-hand-r",
+   "transform_3d": {
+    "position": [
+     0.05,
+     -0.4,
+     0.0
+    ],
+    "rotation": [
+     -0.007292,
+     0.104274,
+     0.069374,
+     0.992099
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/dad-pillow.glb",
+     "layer": 0
+    }
+   }
+  },
+  {
+   "id": "p1-dad-bolster",
+   "name": "p1-dad-bolster",
+   "parent": "p1-dad-hand-r",
+   "transform_3d": {
+    "position": [
+     0.05,
+     -0.4,
+     0.0
+    ],
+    "rotation": [
+     -0.007292,
+     0.104274,
+     0.069374,
+     0.992099
+    ],
+    "scale": [
+     1.28,
+     1.28,
+     1.28
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/pillow-bolster.glb",
+     "layer": 0
+    }
+   },
+   "disabled": true
+  },
+  {
+   "id": "p1-dad-cushion",
+   "name": "p1-dad-cushion",
+   "parent": "p1-dad-hand-r",
+   "transform_3d": {
+    "position": [
+     0.05,
+     -0.4,
+     0.0
+    ],
+    "rotation": [
+     -0.007292,
+     0.104274,
+     0.069374,
+     0.992099
+    ],
+    "scale": [
+     1.28,
+     1.28,
+     1.28
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/pillow-cushion.glb",
+     "layer": 0
+    }
+   },
+   "disabled": true
+  },
+  {
+   "id": "p1-dad-giant",
+   "name": "p1-dad-giant",
+   "parent": "p1-dad-hand-r",
+   "transform_3d": {
+    "position": [
+     0.05,
+     -0.4,
+     0.0
+    ],
+    "rotation": [
+     -0.007292,
+     0.104274,
+     0.069374,
+     0.992099
+    ],
+    "scale": [
+     1.28,
+     1.28,
+     1.28
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/pillow-giant.glb",
+     "layer": 0
+    }
+   },
+   "disabled": true
+  },
+  {
+   "id": "p1-dad-donut",
+   "name": "p1-dad-donut",
+   "parent": "p1-dad-hand-r",
+   "transform_3d": {
+    "position": [
+     0.05,
+     -0.4,
+     0.0
+    ],
+    "rotation": [
+     -0.007292,
+     0.104274,
+     0.069374,
+     0.992099
+    ],
+    "scale": [
+     1.28,
+     1.28,
+     1.28
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/pillow-donut.glb",
+     "layer": 0
+    }
+   },
+   "disabled": true
+  },
+  {
+   "id": "p1-dad-star",
+   "name": "p1-dad-star",
+   "parent": "p1-dad-hand-r",
+   "transform_3d": {
+    "position": [
+     0.05,
+     -0.4,
+     0.0
+    ],
+    "rotation": [
+     -0.007292,
+     0.104274,
+     0.069374,
+     0.992099
+    ],
+    "scale": [
+     1.28,
+     1.28,
+     1.28
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/pillow-star.glb",
+     "layer": 0
+    }
+   },
+   "disabled": true
+  }
+ ]
+}

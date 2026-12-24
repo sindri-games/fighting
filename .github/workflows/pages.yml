@@ -77,7 +77,10 @@ jobs:
       - name: Build Sindri browser host
         if: steps.browser-host-cache.outputs.cache-hit != 'true'
         working-directory: sindri-engine
-        run: wasm-pack build crates/sindri-player --target web --release --out-dir pkg
+        # The second is for browsers without WebGPU, which play with WebGL2.
+        run: |
+          wasm-pack build crates/sindri-player --target web --release --out-dir pkg
+          wasm-pack build crates/sindri-player --target web --release --out-dir pkg/webgl -- --features webgl
 
       - name: Export Fighting for web
         working-directory: sindri-engine
@@ -96,6 +99,8 @@ jobs:
           test -f "$RUNNER_TEMP/fighting-pages/index.html"
           test -f "$RUNNER_TEMP/fighting-pages/pkg/sindri_player.js"
           test -f "$RUNNER_TEMP/fighting-pages/pkg/sindri_player_bg.wasm"
+          test -f "$RUNNER_TEMP/fighting-pages/pkg/webgl/sindri_player.js"
+          test -f "$RUNNER_TEMP/fighting-pages/pkg/webgl/sindri_player_bg.wasm"
           grep -q '<base href="/fighting/">' "$RUNNER_TEMP/fighting-pages/index.html"
 
       - name: Upload exported game for review
@@ -114,6 +119,8 @@ jobs:
           npx --prefix sindri-engine/scripts/browser playwright install chromium
           mkdir -p "$RUNNER_TEMP/fighting-captures"
           SINDRI_EXPECT_ASSETS=1 node sindri-engine/scripts/browser/smoke.mjs "$RUNNER_TEMP/fighting-pages" "$RUNNER_TEMP/fighting-captures/title.png"
+          # As on a phone Chrome gives no WebGPU.
+          SINDRI_WEBGL2=1 SINDRI_EXPECT_ASSETS=1 node sindri-engine/scripts/browser/smoke.mjs "$RUNNER_TEMP/fighting-pages" "$RUNNER_TEMP/fighting-captures/title-webgl2.png"
 
       - name: Upload browser evidence
         if: always()
